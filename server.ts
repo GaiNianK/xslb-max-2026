@@ -168,6 +168,19 @@ async function startServer() {
     }
   });
 
+  // 6. User Action Logging
+  app.post("/api/log", async (req, res) => {
+    // Mock the EdgeOne log behavior locally
+    console.log("=== USER_ACTION_LOG (LOCAL MOCK) ===", JSON.stringify({
+      ...req.body,
+      timestamp: new Date().toISOString(),
+      url: req.url,
+      userAgent: req.headers["user-agent"] || "unknown",
+      clientIp: req.ip || "unknown"
+    }, null, 2));
+    res.json({ success: true });
+  });
+
   // --- Vite Middleware for Development ---
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({

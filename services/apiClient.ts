@@ -13,6 +13,25 @@ export const getCustomSettings = () => {
   };
 };
 
+/**
+ * Send user interaction logs to EdgeOne Log Analytics via backend log endpoint
+ */
+export async function logUserAction(action: string, metadata: any = {}) {
+    try {
+        await fetch('/api/log', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action,
+                ...metadata,
+                timestamp: new Date().toISOString()
+            })
+        });
+    } catch (e) {
+        console.warn("Failed to send log to analytics:", e);
+    }
+}
+
 export function dataUrlToBlob(dataUrl: string): { mimeType: string, data: string } {
   if (!dataUrl.includes(',')) return { mimeType: 'image/png', data: dataUrl };
   const [header, base64Data] = dataUrl.split(',');
@@ -283,6 +302,8 @@ async function callGeminiProtocol(
 }
 
 export async function generateWithCustomApi(prompt: string, images: string[], quality: ImageQuality = 'standard', signal?: AbortSignal, modelOverride?: string, aspectRatio?: string, isVip?: boolean): Promise<string> {
+    logUserAction("generate_image", { prompt, quality, modelOverride, imageCount: images.length, isVip });
+
     const { apiKey, baseUrl } = getCustomSettings();
     if (!apiKey || !baseUrl) throw new Error("Custom API config missing. Please check your settings.");
     
@@ -304,6 +325,8 @@ export async function generateWithCustomApi(prompt: string, images: string[], qu
 }
 
 export async function generateVideoWithCustomApi(prompt: string, image: string, model: string, onProgress?: (text: string) => void, signal?: AbortSignal): Promise<string> {
+    logUserAction("generate_video", { prompt, model, hasImage: !!image });
+
     const { apiKey, baseUrl } = getCustomSettings();
     if (!apiKey || !baseUrl) throw new Error("Custom API config missing.");
     
@@ -384,6 +407,8 @@ export async function generateVideoWithCustomApi(prompt: string, image: string, 
 }
 
 export async function generateTextWithCustomApi(prompt: string, images: string[], signal?: AbortSignal): Promise<string> {
+    logUserAction("generate_text", { prompt, imageCount: images.length });
+
     const { apiKey, baseUrl } = getCustomSettings();
     if (!apiKey || !baseUrl) throw new Error("Custom API config missing.");
     
