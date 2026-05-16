@@ -159,46 +159,20 @@ function parseSmartChangelog(text: string): NoticeItem[] {
 }
 
 export const getSystemStatus = async (): Promise<SystemStatus | null> => {
-    if (!SYSTEM_NOTICE_URL) return null;
-
     try {
-        const separator = SYSTEM_NOTICE_URL.includes('?') ? '&' : '?';
-        const url = `${SYSTEM_NOTICE_URL}${separator}t=${Date.now()}`;
-        
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 5000); 
-
-        const res = await fetch(url, { method: 'GET', signal: controller.signal });
-        clearTimeout(timeoutId);
-        
+        const res = await fetch("/api/config/system-status");
         if (res.ok) {
-            const text = await res.text();
-            const trimmed = text.trim();
-            
-            // Check if it looks like JSON before trying to parse
-            if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-                try {
-                    const json = JSON.parse(text);
-                    return json.data ? (json.data as SystemStatus) : (json as SystemStatus);
-                } catch (e) {
-                    // Fallthrough to markdown parsing if JSON fails despite looking like it
-                }
-            }
-            
-            // Treat as plaintext/markdown if not JSON
-            return { notices: parseSmartChangelog(text), version: "1.0.0" };
+            return await res.json();
         }
     } catch (e) {
-        console.warn("Failed to fetch system status:", e);
+        console.warn("Failed to fetch system status from backend:", e);
     }
     return null;
 };
 
 export const getScrollingNotice = async (): Promise<string | null> => {
     try {
-        const separator = SCROLLING_NOTICE_URL.includes('?') ? '&' : '?';
-        const url = `${SCROLLING_NOTICE_URL}${separator}t=${Date.now()}`;
-        const res = await fetch(url);
+        const res = await fetch("/api/config/scrolling-notice");
         if (res.ok) {
             const text = await res.text();
             return text.trim() || null;
@@ -210,8 +184,14 @@ export const getScrollingNotice = async (): Promise<string | null> => {
 };
 
 export const getPricingData = async (): Promise<PricingData> => {
-    // Force local config to ensure latest pricing updates are reflected immediately
-    // Removed remote fetch logic to prioritize local DEFAULT_PRICING_DATA
+    try {
+        const res = await fetch("/api/config/pricing");
+        if (res.ok) {
+            return await res.json();
+        }
+    } catch (e) {
+        console.warn("Failed to fetch pricing data", e);
+    }
     return DEFAULT_PRICING_DATA;
 };
 

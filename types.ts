@@ -11,7 +11,8 @@ export type ViewMode =
   | 'marketing' 
   | 'material-lab'
   | 'face-swap'
-  | 'batch';
+  | 'batch'
+  | 'admin';
 
 export type ImageQuality = 'standard' | 'hd' | 'uhd';
 

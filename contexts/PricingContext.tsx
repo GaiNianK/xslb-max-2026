@@ -9,10 +9,6 @@ interface PricingMap {
     'xslb-sd': number;
     'xslb-2k': number; // Was 4k, now HD is 2K
     'xslb-4k': number; // Now UHD is 4K
-    'xslb-so10': number;
-    'xslb-so15': number;
-    'xslb-rx-fast': number; // Portrait Fast
-    'xslb-rx-std': number;  // Portrait Standard
     [key: string]: number; // Allow flexibility
 }
 
@@ -31,10 +27,6 @@ const defaultPrices: PricingMap = {
     'xslb-sd': CREDIT_COSTS.IMAGE_SD,
     'xslb-2k': CREDIT_COSTS.IMAGE_HD, // HD Cost (6)
     'xslb-4k': CREDIT_COSTS.IMAGE_UHD, // UHD Cost (6)
-    'xslb-so10': CREDIT_COSTS.VIDEO_SD,
-    'xslb-so15': CREDIT_COSTS.VIDEO_HD,
-    'xslb-rx-fast': CREDIT_COSTS.PORTRAIT_VIDEO_FAST,
-    'xslb-rx-std': CREDIT_COSTS.PORTRAIT_VIDEO_STD,
 };
 
 const PricingContext = createContext<PricingContextType>({
@@ -163,18 +155,18 @@ export const PricingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     useEffect(() => {
         const fetchPricing = async () => {
             try {
-                // Attempt to fetch pricing.json from the public root
-                const res = await fetch('/pricing.json');
+                // Attempt to fetch custom credit costs from backend
+                const res = await fetch('/api/config/credit-cost');
                 const contentType = res.headers.get('content-type');
                 if (res.ok && contentType && contentType.includes('application/json')) {
                     const data = await res.json();
                     setPrices(prev => ({ ...prev, ...data }));
                     console.log("Loaded dynamic pricing:", data);
                 } else if (res.ok) {
-                    console.warn("pricing.json returned non-JSON content. Using default prices.");
+                    console.warn("credit cost config returned non-JSON content. Using default prices.");
                 }
             } catch (e) {
-                console.warn("Could not load /pricing.json, using default prices.", e);
+                console.warn("Could not load credit costs, using default prices.", e);
             } finally {
                 setIsLoading(false);
             }

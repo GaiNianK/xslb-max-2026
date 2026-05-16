@@ -26,6 +26,7 @@ const MarketingView = lazy(() => import('./components/MarketingView').then(modul
 const MaterialView = lazy(() => import('./components/MaterialView').then(module => ({ default: module.MaterialView })));
 const FaceSwapView = lazy(() => import('./components/FaceSwapView').then(module => ({ default: module.FaceSwapView })));
 const BatchWorkbench = lazy(() => import('./components/BatchWorkbench').then(module => ({ default: module.BatchWorkbench })));
+const AdminView = lazy(() => import('./components/AdminView').then(module => ({ default: module.AdminView })));
 
 const LoadingFallback = () => (
     <div className="flex items-center justify-center w-full h-full min-h-[400px]">
@@ -293,7 +294,7 @@ const AppContent: React.FC = () => {
                         history={history}
                         onDeleteHistory={deleteHistoryItem}
                       />
-                    ) : (
+                    ) : currentView === 'batch' ? (
                       <BatchWorkbench
                         language={language}
                         onAddHistoryItem={addHistoryItem}
@@ -301,6 +302,8 @@ const AppContent: React.FC = () => {
                         history={history}
                         onDeleteHistory={deleteHistoryItem}
                       />
+                    ) : (
+                      <AdminView language={language} />
                     )}
                 </Suspense>
             </ErrorBoundary>
