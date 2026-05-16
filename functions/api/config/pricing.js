@@ -20,29 +20,44 @@ export async function onRequest({ request, env }) {
     }
     
     const defaultData = {
-      aPlan: {
-          title: "A套餐",
-          items: [
-              { amount: "10元", credits: ["100积分", "120积分"] },
-              { amount: "50元", credits: ["500积分", "600积分"] },
-              { amount: "100元", credits: ["1000积分", "1200积分"] },
-          ]
-      },
-      bPlan: {
-          title: "B套餐(性价比首选)",
-          items: [
-              { amount: "10元", credits: ["100+10积分", "120+20积分", "+当月VIP(130积分)"] },
-              { amount: "50元", credits: ["500+100积分", "600+150积分", "+当月VIP(650积分)"] },
-              { amount: "100元", credits: ["1000+250积分", "1200+350积分", "+双月VIP(1350积分)"] },
-              { amount: "500元", credits: ["5000+1500积分", "6000+2000积分", "+年度VIP(7000积分)"] },
-              { amount: "1000元", credits: ["10000积分", "12000积分"] },
-          ]
-      },
-      footer: {
-          tip: "不确定需求/短期使用选A套餐，确定长期使用/追求性价比选B套餐",
-          wechatId: "GaiNianKC"
-      }
+        aPlan: {
+            title: "A套餐",
+            items: [
+                { originalPrice: "200元", price: "119元", credits: "1000积分", duration: "1个月", highlight: true },
+                { originalPrice: "500元", price: "219元", credits: "2200积分", duration: "1个月", highlight: true },
+            ],
+            topUpItems: [
+                { price: "100元", credits: "500积分", duration: "有效期不变" },
+                { price: "200元", credits: "1000积分", duration: "有效期不变" },
+                { price: "500元", credits: "2500积分", duration: "有效期不变" },
+                { price: "1000元", credits: "5000积分", duration: "有效期不变" },
+            ]
+        },
+        bPlan: {
+            title: "B套餐",
+            banner: "开通授权码永久有效，充值积分最低打45折",
+            items: [
+                { price: "659元", credits: "6000积分", duration: "永久有效", highlight: true },
+                { price: "1199元", credits: "12000积分", duration: "永久有效", highlight: true },
+            ],
+            discountColumns: ["659元档", "1199元档"],
+            discountRows: [
+                { amount: "100元", credits: ["1000积分", "1200积分"] },
+                { amount: "200元", credits: ["2000积分", "2400积分"] },
+                { amount: "500元", credits: ["5000积分", "6000积分"] },
+                { amount: "1000元", credits: ["10000积分", "12000积分"] },
+            ]
+        },
+        footer: {
+            tip: "不确定需求/短期使用选A套餐，确定长期使用/追求性价比选B套餐",
+            wechatId: "GaiNianKC"
+        }
     };
+
+    // Fix corrupted data from previous versions
+    if (data && (!data.aPlan || !data.aPlan.items || !data.aPlan.items[0] || data.aPlan.items[0].price === undefined)) {
+        data = null;
+    }
     
     return new Response(JSON.stringify(data || defaultData), {
       headers: { "Content-Type": "application/json" }

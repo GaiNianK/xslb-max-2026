@@ -44,8 +44,8 @@ const PlanCard: React.FC<{
     isBestValue?: boolean;
 }> = ({ item, index, type, title, subTitle, onSelect, isBestValue }) => {
     // Parse numeric values for calculation
-    const priceNum = parseFloat(item.price.replace(/[^\d.]/g, '')) || 0;
-    const creditsNum = parseFloat(item.credits.replace(/[^\d.]/g, '')) || 0;
+    const priceNum = parseFloat((item.price || '0').replace(/[^\d.]/g, '')) || 0;
+    const creditsNum = parseFloat((item.credits || '0').replace(/[^\d.]/g, '')) || 0;
     
     // Calculations
     // Assumption: 2 credits per standard image
@@ -100,7 +100,7 @@ const PlanCard: React.FC<{
             {/* Price */}
             <div className="mt-2 mb-4 flex items-baseline gap-1">
                 <span className="text-sm font-bold text-stone-900 dark:text-stone-100">¥</span>
-                <span className="text-4xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">{item.price.replace('元', '')}</span>
+                <span className="text-4xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">{(item.price || "0").replace('元', '')}</span>
                 {item.originalPrice && (
                     <span className="ml-2 text-xs text-stone-400 line-through decoration-stone-400 decoration-1">
                         {item.originalPrice}
@@ -215,8 +215,8 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
 
     // Helper to calculate unit cost
     const calculateUnitCost = (priceStr: string, creditStr: string) => {
-        const price = parseFloat(priceStr.replace(/[^\d.]/g, ''));
-        const credits = parseFloat(creditStr.replace(/[^\d.]/g, ''));
+        const price = parseFloat((priceStr || "0").replace(/[^\d.]/g, ''));
+        const credits = parseFloat((creditStr || "0").replace(/[^\d.]/g, ''));
         if (!price || !credits) return null;
         return (price / credits).toFixed(3);
     };
@@ -277,10 +277,10 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                     {step === 'selection' && (
                         <div className="animate-fade-in w-full">
                             {/* A Plan Content */}
-                            {activeTab === 'a-plan' && (
+                            {activeTab === 'a-plan' && data?.aPlan && (
                                 <div className="flex flex-col gap-8 max-w-2xl mx-auto w-full">
                                     <div className="flex flex-wrap justify-center gap-6 w-full">
-                                        {data.aPlan.items.map((item, i) => (
+                                        {(data.aPlan.items || []).map((item, i) => (
                                             <div key={i} className="w-full sm:w-80">
                                                 <PlanCard 
                                                     item={item} 
@@ -315,7 +315,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                                     </tr>
                                                 </thead>
                                                 <tbody className="divide-y divide-stone-100 dark:divide-stone-700/50">
-                                                    {data.aPlan.topUpItems.map((item, i) => (
+                                                    {(data.aPlan.topUpItems || []).map((item, i) => (
                                                         <tr key={i} className="hover:bg-stone-50 dark:hover:bg-stone-700/30 transition-colors">
                                                             <td className="py-4 px-4 font-bold text-stone-800 dark:text-stone-200">{item.price}</td>
                                                             <td className="py-4 px-4">
@@ -344,10 +344,10 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                             )}
 
                             {/* B Plan Content */}
-                            {activeTab === 'b-plan' && (
+                            {activeTab === 'b-plan' && data?.bPlan && (
                                 <div className="flex flex-col gap-8 max-w-2xl mx-auto w-full">
                                     <div className="flex flex-wrap justify-center gap-6 w-full">
-                                        {data.bPlan.items.map((item, i) => (
+                                        {(data.bPlan.items || []).map((item, i) => (
                                             <div key={i} className="w-full sm:w-80">
                                                 <PlanCard 
                                                     key={i} 
@@ -364,7 +364,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                     </div>
                                     
                                     {/* B Plan Discount Grid (Horizontal Cards) */}
-                                    {data.bPlan.discountRows && data.bPlan.discountRows.length > 0 && (
+                                    {data.bPlan.discountRows && data.bPlan.discountRows.length > 0 && data.bPlan.discountColumns && (
                                         <div className="space-y-8 w-full">
                                             {data.bPlan.discountColumns.map((colTitle, colIndex) => (
                                                 <div key={colIndex} className="bg-white dark:bg-stone-800 rounded-2xl p-5 border border-stone-200 dark:border-stone-700 shadow-sm">
