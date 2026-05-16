@@ -19,7 +19,7 @@ interface PricingMap {
 interface PricingContextType {
     prices: PricingMap;
     isLoading: boolean;
-    getCost: (type: 'image' | 'video' | 'portrait-video', quality: 'standard' | 'hd' | 'uhd', isVip?: boolean) => number;
+    getCost: (type: 'image' | 'video', quality: 'standard' | 'hd' | 'uhd', isVip?: boolean) => number;
     balance: string | null;
     expiresAt: number | null | undefined; // Timestamp in seconds
     isVipUser: boolean; // New: Global VIP status
@@ -184,7 +184,7 @@ export const PricingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         refreshBalance();
     }, [refreshBalance]);
 
-    const getCost = useCallback((type: 'image' | 'video' | 'portrait-video', quality: 'standard' | 'hd' | 'uhd', isVip?: boolean) => {
+    const getCost = useCallback((type: 'image' | 'video', quality: 'standard' | 'hd' | 'uhd', isVip?: boolean) => {
         if (type === 'image') {
             // VIP Override for High Quality Images
             if (isVip && (quality === 'hd' || quality === 'uhd')) {
@@ -192,8 +192,6 @@ export const PricingProvider: React.FC<{ children: React.ReactNode }> = ({ child
             }
             if (quality === 'uhd') return prices['xslb-4k'] || 6;
             return quality === 'hd' ? prices['xslb-2k'] : prices['xslb-sd'];
-        } else if (type === 'portrait-video') {
-            return quality === 'hd' ? prices['xslb-rx-std'] : prices['xslb-rx-fast'];
         } else {
             // For generic video type usage (Product Video)
             return quality === 'hd' ? prices['xslb-so15'] : prices['xslb-so10'];

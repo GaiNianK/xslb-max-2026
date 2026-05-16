@@ -22,8 +22,6 @@ const BackgroundChangeView = lazy(() => import('./components/BackgroundChangeVie
 const CurateView = lazy(() => import('./components/CurateView').then(module => ({ default: module.CurateView })));
 const ImageEditView = lazy(() => import('./components/ImageEditView').then(module => ({ default: module.ImageEditView })));
 const AIProductView = lazy(() => import('./components/AIProductView').then(module => ({ default: module.AIProductView })));
-const VideoGenView = lazy(() => import('./components/VideoGenView').then(module => ({ default: module.VideoGenView })));
-const PortraitVideoView = lazy(() => import('./components/PortraitVideoView').then(module => ({ default: module.PortraitVideoView })));
 const MarketingView = lazy(() => import('./components/MarketingView').then(module => ({ default: module.MarketingView })));
 const MaterialView = lazy(() => import('./components/MaterialView').then(module => ({ default: module.MaterialView })));
 const FaceSwapView = lazy(() => import('./components/FaceSwapView').then(module => ({ default: module.FaceSwapView })));
@@ -279,14 +277,6 @@ const AppContent: React.FC = () => {
                         history={history}
                         onDeleteHistory={deleteHistoryItem}
                       />
-                    ) : currentView === 'video-gen' ? (
-                      <VideoGenView 
-                        language={language}
-                        onAddHistoryItem={addHistoryItem}
-                        onUpdateHistoryItem={updateHistoryItem}
-                        history={history}
-                        onDeleteHistory={deleteHistoryItem}
-                      />
                     ) : currentView === 'material-lab' ? (
                       <MaterialView
                         language={language}
@@ -303,16 +293,8 @@ const AppContent: React.FC = () => {
                         history={history}
                         onDeleteHistory={deleteHistoryItem}
                       />
-                    ) : currentView === 'batch' ? (
-                      <BatchWorkbench
-                        language={language}
-                        onAddHistoryItem={addHistoryItem}
-                        onUpdateHistoryItem={updateHistoryItem}
-                        history={history}
-                        onDeleteHistory={deleteHistoryItem}
-                      />
                     ) : (
-                      <PortraitVideoView 
+                      <BatchWorkbench
                         language={language}
                         onAddHistoryItem={addHistoryItem}
                         onUpdateHistoryItem={updateHistoryItem}

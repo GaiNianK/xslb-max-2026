@@ -8,8 +8,6 @@ export type ViewMode =
   | 'stylist' 
   | 'image-edit'
   | 'ai-product' 
-  | 'video-gen' 
-  | 'portrait-video' 
   | 'marketing' 
   | 'material-lab'
   | 'face-swap'
@@ -161,50 +159,6 @@ export interface AIProductHistoryItem extends BaseHistoryItem {
   quality: ImageQuality;
 }
 
-// --- Video ---
-export interface VideoScene {
-  sceneNumber: number;
-  visual: string;
-  audio: string;
-}
-
-export interface VideoScript {
-  title?: string;
-  scenes: VideoScene[];
-}
-
-export interface ComplexVideoScript extends VideoScript {
-  mood?: string;
-  music?: string;
-}
-
-export interface VideoHistoryItem extends BaseHistoryItem {
-  type: 'video-gen';
-  prompt: string;
-  inputImages: string[];
-  collagedImage?: string;
-  aspectRatio: '16:9' | '9:16';
-  quality: ImageQuality;
-  videoUrl?: string;
-  isScriptMode?: boolean;
-  storyboardImage?: string;
-  scriptData?: ComplexVideoScript;
-}
-
-// --- Portrait Video ---
-export interface PortraitVideoHistoryItem extends BaseHistoryItem {
-  type: 'portrait-video';
-  prompt: string;
-  inputImages: string[];
-  collagedImage?: string;
-  aspectRatio: '16:9' | '9:16';
-  quality: ImageQuality;
-  videoUrl?: string;
-  isScriptMode?: boolean;
-  storyboardImage?: string;
-  scriptData?: ComplexVideoScript;
-}
-
 // --- Marketing ---
 export interface MarketingDimension {
   name: string;
@@ -274,8 +228,6 @@ export type HistoryItem =
   | StylistHistoryItem
   | ImageEditHistoryItem
   | AIProductHistoryItem
-  | VideoHistoryItem
-  | PortraitVideoHistoryItem
   | MarketingHistoryItem
   | MaterialHistoryItem
   | FaceSwapHistoryItem;

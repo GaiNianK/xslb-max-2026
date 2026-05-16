@@ -27,15 +27,6 @@ const getQualityLabel = (item: HistoryItem) => {
     // Marketing has no quality property
     if (item.type === 'marketing') return '';
 
-    // 1. Portrait Video Logic
-    if (item.type === 'portrait-video') {
-        return item.quality === 'hd' ? '8s' : '6s';
-    }
-    // 2. Product Video Logic
-    if (item.type === 'video-gen') {
-        return item.quality === 'hd' ? '15s' : '10s';
-    }
-    
     // 3. Image Logic (Default)
     // Use unsafe cast or check existence as we know remaining types have quality
     const quality = (item as any).quality;
@@ -107,20 +98,7 @@ const HistoryCardComponent: React.FC<HistoryCardProps> = ({ item, onDelete, onSe
             typeLabel = t.historyProductLabel;
             mainImage = item.resultImages?.[0] || item.inputImage;
             break;
-        case 'video-gen':
-        case 'portrait-video':
-            // Logic to show prompt or script title
-            const scriptTitle = (item as any).scriptData?.title;
-            const promptText = item.prompt;
-            title = scriptTitle || (promptText ? (promptText.length > 30 ? promptText.slice(0, 30) + "..." : promptText) : (language === 'zh' ? '视频生成' : 'Video Gen'));
-            
-            // Show Ratio AND Duration
-            const ratioLabel = item.aspectRatio === '9:16' ? '9:16' : '16:9';
-            subInfo = `${ratioLabel} • ${qualityText}`;
-            
-            typeLabel = item.type === 'video-gen' ? t.historyVideoLabel : t.navPortraitVideo;
-            mainImage = (item as any).collagedImage || item.inputImages?.[0];
-            break;
+
         case 'marketing':
             title = (item as any).targetRegion || "Analysis";
             typeLabel = "Marketing";
@@ -149,7 +127,7 @@ const HistoryCardComponent: React.FC<HistoryCardProps> = ({ item, onDelete, onSe
         }
     };
 
-    const isVideo = item.type === 'video-gen' || item.type === 'portrait-video';
+    const isVideo = false;
 
     return (
         <div 

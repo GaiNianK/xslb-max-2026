@@ -5,7 +5,6 @@
 export * from './apiClient';
 export * from './prompts';
 export * from './imageService';
-export * from './videoService';
 export * from './marketingService';
 
 // Added helper directly here since it's used by PromptCopilot

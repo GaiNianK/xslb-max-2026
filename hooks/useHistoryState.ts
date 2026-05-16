@@ -68,8 +68,6 @@ export const useHistoryState = () => {
           i.type === 'stylist' ||
           i.type === 'image-edit' ||
           i.type === 'ai-product' ||
-          i.type === 'video-gen' ||
-          i.type === 'portrait-video' ||
           i.type === 'marketing' ||
           i.type === 'material-lab' ||
           i.type === 'face-swap'
