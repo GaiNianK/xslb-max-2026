@@ -5,6 +5,8 @@ import { Language, ViewMode } from '../types';
 import { checkCustomApiBalance } from '../services/customApiService';
 import { usePricing } from '../contexts/PricingContext';
 
+import { fetchGlobalApiSettings } from '../services/apiClient';
+
 interface SettingsModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -68,12 +70,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, l
         if (isOpen) {
             const storedUseCustom = localStorage.getItem('vogue_use_custom');
             setUseCustom(storedUseCustom === null ? true : storedUseCustom === 'true');
-            setBaseUrl(localStorage.getItem('vogue_custom_url') || 'https://gnk.chen-xslb.cn');
             setApiKey(localStorage.getItem('vogue_custom_key') || '');
             setShowKey(false);
             
             // Check Dev Mode
             setIsDev(localStorage.getItem('vogue_dev_mode') === 'true');
+
+            // Fetch base url
+            const localUrl = localStorage.getItem('vogue_custom_url');
+            if (localUrl) {
+                 setBaseUrl(localUrl);
+            } else {
+                 fetchGlobalApiSettings().then(cfg => {
+                     setBaseUrl(cfg.baseUrl || '');
+                 });
+            }
             
             // Initialize with global balance if available
             setBalance(globalBalance); 
@@ -94,7 +105,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, l
     };
 
     const handleCheckBalance = async () => {
-        if (!apiKey || !baseUrl) return;
+        if (!apiKey) return;
+        
+        if (!baseUrl) {
+            setBalance("接口未配置"); // "API Not Configured"
+            setCheckStatus('error');
+            return;
+        }
 
         setIsChecking(true);
         setBalance(null);

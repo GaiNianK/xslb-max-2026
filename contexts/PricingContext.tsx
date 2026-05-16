@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { CREDIT_COSTS } from '../utils/constants';
 import { checkCustomApiBalance, checkVipModelPermission } from '../services/customApiService';
+import { fetchGlobalApiSettings } from '../services/apiClient';
 import { Language } from '../types';
 
 // Define the structure of our pricing JSON
@@ -54,8 +55,14 @@ export const PricingProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const stored = localStorage.getItem('vogue_use_custom');
         // Default to true (use custom) if not explicitly set to 'false'
         const useCustom = stored === null ? true : stored === 'true';
-        const baseUrl = localStorage.getItem('vogue_custom_url');
+        const isDev = localStorage.getItem('vogue_dev_mode') === 'true';
+        let baseUrl = isDev ? localStorage.getItem('vogue_custom_url') : null;
         const apiKey = localStorage.getItem('vogue_custom_key');
+        
+        if (!baseUrl) {
+            const globalCfg = await fetchGlobalApiSettings();
+            baseUrl = globalCfg.baseUrl;
+        }
 
         if (useCustom && baseUrl && apiKey) {
             try {
@@ -87,8 +94,14 @@ export const PricingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const validateVipAccess = useCallback(async (language: Language, featureName?: string): Promise<boolean> => {
         const stored = localStorage.getItem('vogue_use_custom');
         const useCustom = stored === null ? true : stored === 'true';
-        const baseUrl = localStorage.getItem('vogue_custom_url');
+        const isDev = localStorage.getItem('vogue_dev_mode') === 'true';
+        let baseUrl = isDev ? localStorage.getItem('vogue_custom_url') : null;
         const apiKey = localStorage.getItem('vogue_custom_key');
+        
+        if (!baseUrl) {
+            const globalCfg = await fetchGlobalApiSettings();
+            baseUrl = globalCfg.baseUrl;
+        }
 
         let deniedMsgZh = "您的授权码没有 VIP 极速通道权限。\n请联系管理员开通企业专属通道。";
         let deniedMsgEn = "Your auth code does not have VIP access.\nPlease contact administrator.";

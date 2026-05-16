@@ -32,7 +32,7 @@ const getQualityLabel = (item: HistoryItem) => {
     const quality = (item as any).quality;
     if (quality === 'uhd') return '4K';
     if (quality === 'hd') return '2K';
-    return 'SD';
+    return '1K';
 };
 
 const HistoryCardComponent: React.FC<HistoryCardProps> = ({ item, onDelete, onSelect, language }) => {

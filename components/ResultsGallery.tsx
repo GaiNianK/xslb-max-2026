@@ -139,8 +139,8 @@ export const ResultsGallery: React.FC<ResultsGalleryProps> = ({
                     ) : (
                         <>
                             <div className="px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-stone-400 bg-stone-50 dark:bg-stone-900/50">{language === 'zh' ? '画质增强' : 'Quality Upscale'}</div>
-                            <button onClick={() => { onUpscale?.(results[activeMenu.index], 'hd'); setActiveMenu(null); }} className="text-left px-4 py-3 text-xs hover:bg-stone-100 dark:hover:bg-stone-700 text-amber-600 font-bold">2K HD (-5 Pts)</button>
-                            <button onClick={() => { onUpscale?.(results[activeMenu.index], 'uhd'); setActiveMenu(null); }} className="text-left px-4 py-3 text-xs hover:bg-stone-100 dark:hover:bg-stone-700 text-purple-600 font-bold">4K UHD (-5 Pts)</button>
+                            <button onClick={() => { onUpscale?.(results[activeMenu.index], 'hd'); setActiveMenu(null); }} className="text-left px-4 py-3 text-xs hover:bg-stone-100 dark:hover:bg-stone-700 text-amber-600 font-bold">2K (-5 Pts)</button>
+                            <button onClick={() => { onUpscale?.(results[activeMenu.index], 'uhd'); setActiveMenu(null); }} className="text-left px-4 py-3 text-xs hover:bg-stone-100 dark:hover:bg-stone-700 text-purple-600 font-bold">4K (-5 Pts)</button>
                         </>
                     )}
                 </div>

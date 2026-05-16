@@ -615,11 +615,7 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
           </div>
 
           <div className="p-5 flex flex-col min-h-0 shrink-0">
-            <div className="grid grid-cols-[1fr_1fr_1.5fr_1fr] gap-2 text-[10px] xl:text-[11px] mb-6">
-              <div className="bg-stone-200/50 dark:bg-[#232323] p-2.5 rounded border border-transparent dark:border-stone-800/80 flex flex-col justify-between">
-                <div className="text-stone-500 mb-1">{language === 'zh' ? '比例' : 'Ratio'}</div>
-                <div className="font-medium dark:text-stone-200">{selectedRow?.ratio || '-'}</div>
-              </div>
+            <div className="grid grid-cols-[1fr_1.5fr_1fr] gap-2 text-[10px] xl:text-[11px] mb-6">
               <div className="bg-stone-200/50 dark:bg-[#232323] p-2.5 rounded border border-transparent dark:border-stone-800/80 flex flex-col justify-between">
                 <div className="text-stone-500 mb-1">{language === 'zh' ? '清晰度' : 'Quality'}</div>
                 <div className="font-medium dark:text-stone-200">{selectedRow?.quality === 'standard' ? '1K' : selectedRow?.quality === 'hd' ? '2K' : '4K'}</div>
@@ -857,7 +853,7 @@ const TableRow = ({
     language: Language;
 }) => {
   const [showSync, setShowSync] = useState(false);
-  const [syncKeys, setSyncKeys] = useState<(keyof BatchRow)[]>(['ratio', 'quality', 'type', 'count']);
+  const [syncKeys, setSyncKeys] = useState<(keyof BatchRow)[]>(['quality', 'type', 'count']);
   const syncRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -961,18 +957,6 @@ const TableRow = ({
     <div className="flex flex-wrap items-center mt-2 md:mt-0 gap-2 text-[11px] shrink-0 md:contents">
       <div className="flex flex-nowrap items-center justify-center gap-2 text-[11px] shrink-0 md:mx-auto">
         <SelectDropdown 
-          value={row.ratio} 
-          options={[
-            { label: '3:4', value: '3:4' },
-            { label: '1:1', value: '1:1' },
-            { label: '9:16', value: '9:16' },
-            { label: '16:9', value: '16:9' },
-            { label: '4:3', value: '4:3' }
-          ]}
-          onChange={(val) => onUpdateConfig('ratio', val)} 
-          disabled={row.status === 'processing'}
-        />
-        <SelectDropdown 
           value={row.quality} 
           options={[
             { label: '1K', value: 'standard' },
@@ -1022,7 +1006,6 @@ const TableRow = ({
               </div>
               <div className="p-2 flex flex-col gap-1 text-[11px] text-stone-600 dark:text-stone-400">
                 {[
-                  { key: 'ratio', label: language === 'zh' ? '比例' : 'Ratio' },
                   { key: 'quality', label: language === 'zh' ? '清晰度' : 'Quality' },
                   { key: 'type', label: language === 'zh' ? '换装类型' : 'Type' },
                   { key: 'count', label: language === 'zh' ? '出图张数' : 'Count' }

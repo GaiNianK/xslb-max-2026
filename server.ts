@@ -151,7 +151,25 @@ async function startServer() {
     res.json({ success: true });
   });
 
-  // 5. Admin Authentication
+  // 5. API Settings
+  app.get("/api/config/api-settings", async (req, res) => {
+    let data = await my_kv.get("apiSettings", { type: "json" });
+    const defaultData = {
+        baseUrl: "",
+        modelSd: "xslb-sd",
+        model2k: "xslb-2k",
+        model4k: "xslb-4k",
+        vipSuffix: "-vip",
+        modelVideo: "gemini-3-flash-preview"
+    };
+    res.json(data || defaultData);
+  });
+  app.post("/api/config/api-settings", async (req, res) => {
+    await my_kv.put("apiSettings", req.body);
+    res.json({ success: true });
+  });
+
+  // 6. Admin Authentication
   app.post("/api/auth/admin", async (req, res) => {
     const { password } = req.body;
     let storedPassword = await my_kv.get("adminPassword");
