@@ -247,13 +247,13 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                     onClick={() => setActiveTab('a-plan')}
                                     className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${activeTab === 'a-plan' ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-sm' : 'text-stone-500 dark:text-stone-400 hover:text-stone-700'}`}
                                 >
-                                    {data.aPlan.title} (月付)
+                                    {data?.aPlan?.title || "A套餐"} (月付)
                                 </button>
                                 <button 
                                     onClick={() => setActiveTab('b-plan')}
                                     className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${activeTab === 'b-plan' ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-sm' : 'text-stone-500 dark:text-stone-400 hover:text-stone-700'}`}
                                 >
-                                    {data.bPlan.title} (永久)
+                                    {data?.bPlan?.title || "B套餐"} (永久)
                                 </button>
                             </div>
                         </>
@@ -280,7 +280,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                             {activeTab === 'a-plan' && data?.aPlan && (
                                 <div className="flex flex-col gap-8 max-w-2xl mx-auto w-full">
                                     <div className="flex flex-wrap justify-center gap-6 w-full">
-                                        {(data.aPlan.items || []).map((item, i) => (
+                                        {(data?.aPlan?.items || []).map((item, i) => (
                                             <div key={i} className="w-full sm:w-80">
                                                 <PlanCard 
                                                     item={item} 
@@ -289,7 +289,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                                     title={getPlanTitle('a', i)} 
                                                     subTitle="适合短期/尝鲜用户"
                                                     isBestValue={i === 1}
-                                                    onSelect={() => handleSelectPackage(item, `${data.aPlan.title} - ${getPlanTitle('a', i)}`)}
+                                                    onSelect={() => handleSelectPackage(item, `${data?.aPlan?.title || "A套餐"} - ${getPlanTitle('a', i)}`)}
                                                 />
                                             </div>
                                         ))}
@@ -347,7 +347,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                             {activeTab === 'b-plan' && data?.bPlan && (
                                 <div className="flex flex-col gap-8 max-w-2xl mx-auto w-full">
                                     <div className="flex flex-wrap justify-center gap-6 w-full">
-                                        {(data.bPlan.items || []).map((item, i) => (
+                                        {(data?.bPlan?.items || []).map((item, i) => (
                                             <div key={i} className="w-full sm:w-80">
                                                 <PlanCard 
                                                     key={i} 
@@ -357,7 +357,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                                     title={getPlanTitle('b', i)} 
                                                     subTitle="适合长期/企业用户"
                                                     isBestValue={i === 1}
-                                                    onSelect={() => handleSelectPackage(item, `${data.bPlan.title} - ${getPlanTitle('b', i)}`)}
+                                                    onSelect={() => handleSelectPackage(item, `${data?.bPlan?.title || "B套餐"} - ${getPlanTitle('b', i)}`)}
                                                 />
                                             </div>
                                         ))}
@@ -420,7 +420,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                     积分使用仅适用于正常的授权码使用场景。自动化脚本、刷单、多人使用、或其他机器等行为不适用。当使用量或并发任务显著高于常规水平时，可能会进入排队等待，以保障平台整体稳定性及其他用户体验。
                                 </p>
                                 <p className="text-[10px] text-stone-400 dark:text-stone-500 font-medium">
-                                    开发票流程：联系管理员 &gt; 提供购买记录 &gt; 提供发票抬头 ，企业合作需求也可直接联系管理员微信：<span className="font-mono font-bold select-all">GaiNianKC</span>
+                                    开发票流程：联系管理员 &gt; 提供购买记录 &gt; 提供发票抬头 ，企业合作需求也可直接联系管理员微信：<span className="font-mono font-bold select-all">{data?.footer?.wechatId || "GaiNianKC"}</span>
                                 </p>
                             </div>
                         </div>
@@ -528,9 +528,9 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                 <p className="text-xs text-stone-400 dark:text-stone-500 mb-4">发送“已支付 {selectedPkg.price}”及支付截图</p>
                                 
                                 <div className="bg-white dark:bg-stone-800 rounded-xl p-3 flex items-center justify-between border border-stone-200 dark:border-stone-700 shadow-sm">
-                                    <span className="font-mono font-bold text-lg text-stone-800 dark:text-stone-200 pl-2 select-all">{data.footer.wechatId}</span>
+                                    <span className="font-mono font-bold text-lg text-stone-800 dark:text-stone-200 pl-2 select-all">{data?.footer?.wechatId || "GaiNianKC"}</span>
                                     <button 
-                                        onClick={() => navigator.clipboard.writeText(data.footer.wechatId)}
+                                        onClick={() => navigator.clipboard.writeText(data?.footer?.wechatId || "GaiNianKC")}
                                         className="px-4 py-1.5 bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300 text-xs font-bold rounded-lg hover:bg-stone-200 dark:hover:bg-stone-600 transition-colors"
                                     >
                                         复制
