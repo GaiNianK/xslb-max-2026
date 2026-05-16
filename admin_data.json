@@ -1,0 +1,17 @@
+{
+  "adminPassword": "gnk888",
+  "creditCostsData": {
+    "xslb-sd": 2,
+    "xslb-2k": 6,
+    "xslb-4k": 6
+  },
+  "scrollingNotice": "🎉 欢迎使用全新的 Admin 控制面板！可以在这里随时修改滚动通知。001",
+  "apiSettings": {
+    "baseUrl": "",
+    "modelSd": "xslb-sd",
+    "model2k": "xslb-2k",
+    "model4k": "xslb-4k",
+    "vipSuffix": "xslb-2k-vip",
+    "modelVideo": ""
+  }
+}
