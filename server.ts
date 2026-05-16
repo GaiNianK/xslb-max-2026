@@ -5,8 +5,49 @@ import { createServer as createViteServer } from "vite";
 
 const DATA_FILE = path.join(process.cwd(), "admin_data.json");
 
+// Local simulation of EdgeOne Pages KV
+class SimulatedEdgeOneKV {
+    private data: Record<string, any> = {};
+
+    constructor(private filePath: string) {
+        if (fs.existsSync(filePath)) {
+            try {
+                this.data = JSON.parse(fs.readFileSync(filePath, "utf-8"));
+            } catch (e) {
+                console.error("Failed to parse local KV file, starting fresh.");
+                this.data = {};
+            }
+        }
+    }
+
+    async get(key: string, type?: string | { type: string }): Promise<any> {
+        let val = this.data[key];
+        if (val === undefined) return null;
+
+        const typeStr = typeof type === 'object' ? type.type : type;
+        if (typeStr === 'json') {
+            return typeof val === 'string' ? JSON.parse(val) : val;
+        }
+        return typeof val === 'string' ? val : JSON.stringify(val);
+    }
+
+    async put(key: string, value: any): Promise<void> {
+        this.data[key] = value;
+        fs.writeFileSync(this.filePath, JSON.stringify(this.data, null, 2), "utf-8");
+    }
+
+    async delete(key: string): Promise<void> {
+        delete this.data[key];
+        fs.writeFileSync(this.filePath, JSON.stringify(this.data, null, 2), "utf-8");
+    }
+}
+
+// Global simulated KV instance mapping to local file for dev preview
+// In EdgeOne Pages, 'my_kv' would be injected in 'env'
+const my_kv = new SimulatedEdgeOneKV(DATA_FILE);
+
 // Default Initial Data based on the app's current defaults
-let systemStatus = {
+let defaultSystemStatus = {
   version: "1.0.0",
   notices: [
     {
@@ -18,9 +59,9 @@ let systemStatus = {
   footer_html: ""
 };
 
-let scrollingNotice = "🎉 欢迎使用全新的 Admin 控制面板！可以在这里随时修改滚动通知。";
+let defaultScrollingNotice = "🎉 欢迎使用全新的 Admin 控制面板！可以在这里随时修改滚动通知。";
 
-let pricingData = {
+let defaultPricingData = {
     aPlan: {
         title: "A套餐",
         items: [
@@ -55,40 +96,11 @@ let pricingData = {
     }
 };
 
-let creditCostsData = {
+let defaultCreditCostsData = {
     'xslb-sd': 1,
     'xslb-2k': 6,
     'xslb-4k': 6,
 };
-
-// Load data from file if it exists
-if (fs.existsSync(DATA_FILE)) {
-    try {
-        const fileContent = fs.readFileSync(DATA_FILE, "utf-8");
-        const parsed = JSON.parse(fileContent);
-        if (parsed.systemStatus) systemStatus = parsed.systemStatus;
-        if (parsed.scrollingNotice) scrollingNotice = parsed.scrollingNotice;
-        if (parsed.pricingData) pricingData = parsed.pricingData;
-        if (parsed.creditCostsData) creditCostsData = parsed.creditCostsData;
-    } catch (e) {
-        console.error("Failed to parse admin_data.json, using defaults.");
-    }
-}
-
-// Function to save data to file
-function saveData() {
-    try {
-        const dataToSave = {
-            systemStatus,
-            scrollingNotice,
-            pricingData,
-            creditCostsData
-        };
-        fs.writeFileSync(DATA_FILE, JSON.stringify(dataToSave, null, 2), "utf-8");
-    } catch (e) {
-        console.error("Failed to save data to admin_data.json");
-    }
-}
 
 async function startServer() {
   const app = express();
@@ -97,45 +109,45 @@ async function startServer() {
   app.use(express.json());
 
   // --- API Routes for Admin Management ---
-  
+  // These use the simulated my_kv to match EdgeOne Pages KV semantics
+
   // 1. System Status (Announcement)
-  app.get("/api/config/system-status", (req, res) => {
-    res.json(systemStatus);
+  app.get("/api/config/system-status", async (req, res) => {
+    let data = await my_kv.get("systemStatus", { type: "json" });
+    res.json(data || defaultSystemStatus);
   });
-  app.post("/api/config/system-status", (req, res) => {
-    systemStatus = req.body;
-    saveData();
+  app.post("/api/config/system-status", async (req, res) => {
+    await my_kv.put("systemStatus", req.body);
     res.json({ success: true });
   });
 
   // 2. Scrolling Notice
-  app.get("/api/config/scrolling-notice", (req, res) => {
-    res.send(scrollingNotice);
+  app.get("/api/config/scrolling-notice", async (req, res) => {
+    let data = await my_kv.get("scrollingNotice");
+    res.send(data !== null ? data : defaultScrollingNotice);
   });
-  app.post("/api/config/scrolling-notice", (req, res) => {
-    scrollingNotice = req.body.notice;
-    saveData();
+  app.post("/api/config/scrolling-notice", async (req, res) => {
+    await my_kv.put("scrollingNotice", req.body.notice);
     res.json({ success: true });
   });
 
   // 3. Pricing Data
-  app.get("/api/config/pricing", (req, res) => {
-    res.json(pricingData);
+  app.get("/api/config/pricing", async (req, res) => {
+    let data = await my_kv.get("pricingData", { type: "json" });
+    res.json(data || defaultPricingData);
   });
-  app.post("/api/config/pricing", (req, res) => {
-    pricingData = req.body;
-    saveData();
+  app.post("/api/config/pricing", async (req, res) => {
+    await my_kv.put("pricingData", req.body);
     res.json({ success: true });
   });
 
-
   // 4. Credit Costs
-  app.get("/api/config/credit-cost", (req, res) => {
-    res.json(creditCostsData);
+  app.get("/api/config/credit-cost", async (req, res) => {
+    let data = await my_kv.get("creditCostsData", { type: "json" });
+    res.json(data || defaultCreditCostsData);
   });
-  app.post("/api/config/credit-cost", (req, res) => {
-    creditCostsData = req.body;
-    saveData();
+  app.post("/api/config/credit-cost", async (req, res) => {
+    await my_kv.put("creditCostsData", req.body);
     res.json({ success: true });
   });
 
