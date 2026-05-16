@@ -256,11 +256,19 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
                     <div className="mb-8">
                         <div className="flex justify-between items-center mb-3">
                             <h4 className="text-base font-bold text-stone-800 dark:text-stone-200">主要档位</h4>
-                            <span className="text-xs text-stone-500">如：1个月体验包</span>
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs text-stone-500">如：1个月体验包</span>
+                                <button onClick={() => setPricingData({...pricingData, aPlan: {...pricingData.aPlan, items: [...(pricingData.aPlan?.items || []), {price: '', credits: '', duration: '', originalPrice: ''}]}})} className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-3 py-1.5 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors">+ 增加项</button>
+                            </div>
                         </div>
                         <div className="space-y-3">
                             {pricingData.aPlan?.items?.map((item: any, idx: number) => (
-                                <div key={idx} className="flex flex-wrap gap-3 items-center bg-stone-50 dark:bg-stone-800/80 p-3 rounded-xl border border-stone-100 dark:border-stone-700">
+                                <div key={idx} className="flex flex-wrap gap-3 items-center bg-stone-50 dark:bg-stone-800/80 p-3 rounded-xl border border-stone-100 dark:border-stone-700 relative pl-10">
+                                    <button onClick={() => {
+                                        const newItems = [...pricingData.aPlan.items]; newItems.splice(idx, 1); setPricingData({...pricingData, aPlan: {...pricingData.aPlan, items: newItems}});
+                                    }} className="absolute left-2.5 text-stone-400 hover:text-red-500 hover:bg-white dark:hover:bg-stone-700 p-1 rounded-md transition-colors">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                                    </button>
                                     <div className="flex-1 min-w-[120px]">
                                         <label className="text-[10px] text-stone-500 block mb-1">原价</label>
                                         <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none focus:border-amber-400" placeholder="如: 200元" value={item.originalPrice || ''} onChange={e => updatePricingArray('aPlan', 'items', idx, 'originalPrice', e.target.value)} />
@@ -329,10 +337,18 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
                     </div>
                     
                     <div className="mb-8">
-                        <h4 className="text-base font-bold mb-3 text-stone-800 dark:text-stone-200">主要档位</h4>
+                        <div className="flex justify-between items-center mb-3">
+                            <h4 className="text-base font-bold text-stone-800 dark:text-stone-200">主要档位</h4>
+                            <button onClick={() => setPricingData({...pricingData, bPlan: {...pricingData.bPlan, items: [...(pricingData.bPlan?.items || []), {price: '', credits: '', duration: '', originalPrice: ''}]}})} className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 px-3 py-1.5 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors">+ 增加项</button>
+                        </div>
                         <div className="space-y-3">
                             {pricingData.bPlan?.items?.map((item: any, idx: number) => (
-                                <div key={idx} className="flex flex-wrap gap-3 items-center bg-stone-50 dark:bg-stone-800/80 p-3 rounded-xl border border-stone-100 dark:border-stone-700">
+                                <div key={idx} className="flex flex-wrap gap-3 items-center bg-stone-50 dark:bg-stone-800/80 p-3 rounded-xl border border-stone-100 dark:border-stone-700 relative pl-10">
+                                    <button onClick={() => {
+                                        const newItems = [...pricingData.bPlan.items]; newItems.splice(idx, 1); setPricingData({...pricingData, bPlan: {...pricingData.bPlan, items: newItems}});
+                                    }} className="absolute left-2.5 text-stone-400 hover:text-red-500 hover:bg-white dark:hover:bg-stone-700 p-1 rounded-md transition-colors">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                                    </button>
                                     <div className="flex-[0.5] min-w-[80px]">
                                         <label className="text-[10px] text-stone-500 block mb-1">原价(如有)</label>
                                         <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none focus:border-indigo-400" placeholder="原价" value={item.originalPrice || ''} onChange={e => updatePricingArray('bPlan', 'items', idx, 'originalPrice', e.target.value)} />

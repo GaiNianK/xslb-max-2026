@@ -45,7 +45,8 @@ const PlanCard: React.FC<{
 }> = ({ item, index, type, title, subTitle, onSelect, isBestValue }) => {
     // Parse numeric values for calculation
     const pStr = String(item.price || (item as any).amount || '0');
-    const cStr = Array.isArray(item.credits) ? item.credits[0] : String(item.credits || '0');
+    const rawCredits = Array.isArray(item.credits) ? item.credits[0] : (item.credits || '0');
+    const cStr = String(rawCredits);
     const priceNum = parseFloat(pStr.replace(/[^\d.]/g, '')) || 0;
     const creditsNum = parseFloat(cStr.replace(/[^\d.]/g, '')) || 0;
     
@@ -218,7 +219,8 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
     // Helper to calculate unit cost
     const calculateUnitCost = (priceStr: any, creditStr: any) => {
         const p = String(priceStr || "0");
-        const c = Array.isArray(creditStr) ? String(creditStr[0]) : String(creditStr || "0");
+        const rawC = Array.isArray(creditStr) ? creditStr[0] : (creditStr || "0");
+        const c = String(rawC);
         const price = parseFloat(p.replace(/[^\d.]/g, ''));
         const credits = parseFloat(c.replace(/[^\d.]/g, ''));
         if (!price || !credits) return null;
@@ -284,7 +286,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                             {activeTab === 'a-plan' && data?.aPlan && (
                                 <div className="flex flex-col gap-8 max-w-2xl mx-auto w-full">
                                     <div className="flex flex-wrap justify-center gap-6 w-full">
-                                        {(data?.aPlan?.items || []).map((item, i) => (
+                                        {(data?.aPlan?.items || []).filter((item: any) => item.price || item.credits).map((item, i) => (
                                             <div key={i} className="w-full sm:w-80">
                                                 <PlanCard 
                                                     item={item} 
@@ -311,7 +313,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                             <span className="text-xs text-stone-400">有效期：跟随当前订阅</span>
                                         </div>
                                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                            {(data.aPlan.topUpItems || []).map((item, i) => (
+                                            {(data.aPlan.topUpItems || []).filter((item: any) => item.price || item.credits).map((item, i) => (
                                                 <div key={i} className="flex flex-col p-4 rounded-xl border border-stone-100 dark:border-stone-700 bg-stone-50 dark:bg-stone-900/50 hover:border-amber-300 dark:hover:border-amber-700 transition-all group">
                                                     <div className="text-center mb-3 flex-1">
                                                         <div className="text-xl font-extrabold text-stone-900 dark:text-stone-100">{item.price}</div>
@@ -338,7 +340,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                             {activeTab === 'b-plan' && data?.bPlan && (
                                 <div className="flex flex-col gap-8 max-w-2xl mx-auto w-full">
                                     <div className="flex flex-wrap justify-center gap-6 w-full">
-                                        {(data?.bPlan?.items || []).map((item, i) => (
+                                        {(data?.bPlan?.items || []).filter((item: any) => item.price || item.credits).map((item, i) => (
                                             <div key={i} className="w-full sm:w-80">
                                                 <PlanCard 
                                                     key={i} 
@@ -367,7 +369,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                                     </div>
                                                     
                                                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                                        {data.bPlan.discountRows.map((row, rowIndex) => {
+                                                        {data.bPlan.discountRows.filter((row: any) => row.amount || row.credits[colIndex]).map((row, rowIndex) => {
                                                             const creditVal = row.credits[colIndex];
                                                             const unitCost = calculateUnitCost(row.amount, creditVal);
                                                             
@@ -508,7 +510,9 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                         <div className="w-full h-full flex flex-col items-center justify-center animate-fade-in max-w-md mx-auto text-center px-4">
                             {/* Success Icon */}
                             <div className="w-20 h-20 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mb-6 text-[#07c160]">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-10 h-10"><path fillRule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm13.36-1.814a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 011.14-.094l3.75-5.25z" clipRule="evenodd" /></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-10 h-10">
+                                    <path fillRule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zm3.536 7.464a.75.75 0 010 1.061l-5 5a.75.75 0 01-1.061 0l-2.5-2.5a.75.75 0 011.06-1.06l1.97 1.969 4.47-4.47a.75.75 0 011.06 0z" clipRule="evenodd" />
+                                </svg>
                             </div>
                             
                             <h3 className="text-2xl font-bold text-stone-900 dark:text-white mb-8">支付请求已提交</h3>
