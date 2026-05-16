@@ -197,7 +197,7 @@ export const getPricingData = async (): Promise<PricingData> => {
 };
 
 export const checkCustomApiBalance = async (baseUrl: string, apiKey: string): Promise<BalanceResult> => {
-    if (!apiKey || !baseUrl) return { balance: "Missing Config", status: 'error' };
+    if (!apiKey || !baseUrl) return { balance: "接口未配置", status: 'error' };
 
     let cleanKey = apiKey.trim();
     if (cleanKey.toLowerCase().startsWith('bearer ')) {

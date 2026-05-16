@@ -2,14 +2,43 @@
 import { ImageQuality } from "../types";
 import { resizeBase64 } from "../utils/canvasUtils";
 
+let cachedApiSettings: any = null;
+
+export const fetchGlobalApiSettings = async () => {
+    if (cachedApiSettings) return cachedApiSettings;
+    try {
+        const res = await fetch('/api/config/api-settings');
+        if (res.ok) {
+            cachedApiSettings = await res.json();
+            return cachedApiSettings;
+        }
+    } catch (e) {
+        console.warn('Failed to load api settings', e);
+    }
+    cachedApiSettings = {
+        baseUrl: "",
+        modelSd: "xslb-sd",
+        model2k: "xslb-2k",
+        model4k: "xslb-4k",
+        vipSuffix: "-vip",
+        modelVideo: "gemini-3-flash-preview"
+    };
+    return cachedApiSettings;
+};
+
 export const getCustomSettings = () => {
   if (typeof window === 'undefined') return { useCustom: true, apiKey: '', baseUrl: '' };
   const stored = localStorage.getItem('vogue_use_custom');
   const useCustom = stored === null ? true : stored === 'true';
+  const isDev = localStorage.getItem('vogue_dev_mode') === 'true';
+  let apiKey = localStorage.getItem('vogue_custom_key') || '';
+  if (apiKey === 'undefined') apiKey = '';
+  let customUrl = localStorage.getItem('vogue_custom_url') || '';
+  if (customUrl === 'undefined') customUrl = '';
   return {
     useCustom,
-    apiKey: localStorage.getItem('vogue_custom_key') || '',
-    baseUrl: localStorage.getItem('vogue_custom_url') || ''
+    apiKey,
+    baseUrl: isDev ? customUrl : ''
   };
 };
 
@@ -304,7 +333,10 @@ async function callGeminiProtocol(
 export async function generateWithCustomApi(prompt: string, images: string[], quality: ImageQuality = 'standard', signal?: AbortSignal, modelOverride?: string, aspectRatio?: string, isVip?: boolean): Promise<string> {
     logUserAction("generate_image", { prompt, quality, modelOverride, imageCount: images.length, isVip });
 
-    const { apiKey, baseUrl } = getCustomSettings();
+    const globalApiConfig = await fetchGlobalApiSettings();
+    const { apiKey, baseUrl: localBaseUrl } = getCustomSettings();
+    const baseUrl = localBaseUrl || globalApiConfig.baseUrl;
+
     if (!apiKey || !baseUrl) throw new Error("Custom API config missing. Please check your settings.");
     
     // Process images (Ensure Base64 + Resize/Compress)
@@ -314,20 +346,23 @@ export async function generateWithCustomApi(prompt: string, images: string[], qu
 
     // HD / UHD / VIP -> Use Gemini Protocol
     if (quality === 'hd' || quality === 'uhd' || isVip) {
-        let modelId = modelOverride || (quality === 'uhd' ? 'xslb-4k' : 'xslb-2k');
-        if (isVip && !modelOverride) modelId += '-vip';
+        let modelId = modelOverride || (quality === 'uhd' ? globalApiConfig.model4k : globalApiConfig.model2k);
+        if (isVip && !modelOverride) modelId += globalApiConfig.vipSuffix;
         
         return await callGeminiProtocol(rootUrl, apiKey, modelId, prompt, processedImages, aspectRatio, signal, quality);
     } else {
         // Standard Quality -> Use OpenAI Protocol
-        return await callOpenAiProtocol(rootUrl, apiKey, modelOverride || 'xslb-sd', prompt, processedImages, aspectRatio, signal);
+        return await callOpenAiProtocol(rootUrl, apiKey, modelOverride || globalApiConfig.modelSd, prompt, processedImages, aspectRatio, signal);
     }
 }
 
 export async function generateVideoWithCustomApi(prompt: string, image: string, model: string, onProgress?: (text: string) => void, signal?: AbortSignal): Promise<string> {
     logUserAction("generate_video", { prompt, model, hasImage: !!image });
 
-    const { apiKey, baseUrl } = getCustomSettings();
+    const globalApiConfig = await fetchGlobalApiSettings();
+    const { apiKey, baseUrl: localBaseUrl } = getCustomSettings();
+    const baseUrl = localBaseUrl || globalApiConfig.baseUrl;
+
     if (!apiKey || !baseUrl) throw new Error("Custom API config missing.");
     
     // Process image (Ensure Base64 + Resize/Compress)
@@ -409,7 +444,10 @@ export async function generateVideoWithCustomApi(prompt: string, image: string, 
 export async function generateTextWithCustomApi(prompt: string, images: string[], signal?: AbortSignal): Promise<string> {
     logUserAction("generate_text", { prompt, imageCount: images.length });
 
-    const { apiKey, baseUrl } = getCustomSettings();
+    const globalApiConfig = await fetchGlobalApiSettings();
+    const { apiKey, baseUrl: localBaseUrl } = getCustomSettings();
+    const baseUrl = localBaseUrl || globalApiConfig.baseUrl;
+
     if (!apiKey || !baseUrl) throw new Error("Custom API config missing.");
     
     // Process images (Ensure Base64 + Resize/Compress)
@@ -422,7 +460,7 @@ export async function generateTextWithCustomApi(prompt: string, images: string[]
     const resp = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-        body: JSON.stringify({ model: 'gemini-3-flash-preview', messages: [{ role: "user", content }], stream: false }),
+        body: JSON.stringify({ model: globalApiConfig.modelVideo, messages: [{ role: "user", content }], stream: false }),
         signal
     });
     if (!resp.ok) throw new Error(`Custom API Error (${resp.status})`);

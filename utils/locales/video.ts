@@ -20,15 +20,15 @@ export const video: Record<Language, any> = {
     videoGenerating: "Filming...",
     videoGeneratingFrames: "Generating frames...",
     videoDefaultTitle: "Product Video",
-    videoQualityStandard: "Standard (10s)",
-    videoQualityHD: "Standard (15s)",
+    videoQualityStandard: "1K (10s)",
+    videoQualityHD: "2K (15s)",
     videoUploadWarning: "Note: Product Video mode only supports product images. Do not upload images with faces. (Switch to 'Portrait Video' mode for people).",
     aspectRatioLandscape: "16:9 (Landscape)",
     aspectRatioPortrait: "9:16 (Portrait)",
     
     // Portrait Specific
     portraitQualityFast: "Fast (6s)",
-    portraitQualityStandard: "Standard (8s)",
+    portraitQualityStandard: "1K (8s)",
     portraitAutoRatio: "Video ratio generated based on uploaded image ratio",
 
     // Video Editor
@@ -185,15 +185,15 @@ export const video: Record<Language, any> = {
     videoGenerating: "拍摄中...",
     videoGeneratingFrames: "正在生成帧...",
     videoDefaultTitle: "商品视频",
-    videoQualityStandard: "标清 (10秒)",
-    videoQualityHD: "标清 (15秒)",
+    videoQualityStandard: "1K (10秒)",
+    videoQualityHD: "2K (15秒)",
     videoUploadWarning: "注意：商品视频模式只能上传商品图片，禁止上传包含人脸的图片。（如需生成人像视频，请切换至“人像视频”模式）。",
     aspectRatioLandscape: "16:9 (横屏)",
     aspectRatioPortrait: "9:16 (竖屏)",
 
     // Portrait Specific
     portraitQualityFast: "极速 (6秒)",
-    portraitQualityStandard: "标清8秒",
+    portraitQualityStandard: "1K (8秒)",
     portraitAutoRatio: "视频比例按上传图片比例生成",
 
     // Video Editor

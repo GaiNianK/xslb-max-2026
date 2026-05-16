@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Language } from '../types';
 import { translations } from '../utils/translations';
+import { fetchGlobalApiSettings } from '../services/apiClient';
 import { getDirectorSystemInstruction } from '../services/geminiService';
 
 interface PromptCopilotProps {
@@ -69,16 +70,18 @@ export const PromptCopilot: React.FC<PromptCopilotProps> = ({ language, currentP
       }
   }, []);
 
-  const getCustomSettings = () => {
-      const useCustom = true; // Forced
-      const baseUrl = localStorage.getItem('vogue_custom_url') || '';
+  const getCustomSettings = async () => {
+      const globalCfg = await fetchGlobalApiSettings();
+      const isDev = localStorage.getItem('vogue_dev_mode') === 'true';
+      const localUrl = localStorage.getItem('vogue_custom_url');
+      const baseUrl = isDev && localUrl ? localUrl : globalCfg.baseUrl;
       const apiKey = localStorage.getItem('vogue_custom_key') || '';
-      return { useCustom, baseUrl, apiKey };
+      return { baseUrl, apiKey };
   };
 
   // Initialize Chat
   const initChat = async () => {
-      const { apiKey } = getCustomSettings();
+      const { apiKey } = await getCustomSettings();
       const shouldShowGuide = messages.length === 0 && !currentPrompt && (!images || images.length === 0);
 
       // Check config existence first
@@ -107,7 +110,7 @@ export const PromptCopilot: React.FC<PromptCopilotProps> = ({ language, currentP
 
   // --- Custom API Logic ---
   const generateCustomApiResponse = async (userText: string, isInit: boolean = false, attachImages: boolean = false) => {
-      const { baseUrl, apiKey } = getCustomSettings();
+      const { baseUrl, apiKey } = await getCustomSettings();
       if (!baseUrl || !apiKey) throw new Error("Missing Custom API Config");
 
       let endpoint = baseUrl;

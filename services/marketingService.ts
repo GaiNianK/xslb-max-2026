@@ -1,6 +1,6 @@
 
 import { MarketingAnalysisResult } from "../types";
-import { ensureBase64, getCustomSettings, cleanAndParseJSON } from "./apiClient";
+import { ensureBase64, getCustomSettings, cleanAndParseJSON, fetchGlobalApiSettings } from "./apiClient";
 
 export const analyzeProductMedia = async (
   image: string,
@@ -13,7 +13,9 @@ export const analyzeProductMedia = async (
   const processedImage = await ensureBase64(image);
 
   const isZh = language === 'zh';
-  const { apiKey, baseUrl } = getCustomSettings();
+  const globalApiConfig = await fetchGlobalApiSettings();
+  const { apiKey, baseUrl: localBaseUrl } = getCustomSettings();
+  const baseUrl = localBaseUrl || globalApiConfig.baseUrl;
 
   const platforms = isZh 
     ? [

@@ -94,9 +94,9 @@ export const common: Record<Language, any> = {
     imageCountLabel: "Generate:",
     imageCountUnit: "img",
     imageQualityLabel: "Image Quality:",
-    qualityStandard: "Standard",
-    qualityHD: "High Def (2K)",
-    qualityUHD: "Ultra HD (4K)",
+    qualityStandard: "1K",
+    qualityHD: "2K",
+    qualityUHD: "4K",
     
     // Settings
     settingsTitle: "Advanced Settings",
@@ -293,9 +293,9 @@ export const common: Record<Language, any> = {
     imageCountLabel: "生成数量:",
     imageCountUnit: "张",
     imageQualityLabel: "画质选择:",
-    qualityStandard: "标清",
-    qualityHD: "高清",
-    qualityUHD: "超清",
+    qualityStandard: "1K",
+    qualityHD: "2K",
+    qualityUHD: "4K",
     
     // Settings
     settingsTitle: "高级设置",
