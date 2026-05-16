@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import JSZip from 'jszip';
+import { saveAs } from 'file-saver';
 import { Language, HistoryItem, TryOnHistoryItem, TryOnCategory, ImageQuality, TryOnViewpoint, TryOnLightingType } from '../types';
 import { translations } from '../utils/translations';
 import { generateTryOn } from '../services/geminiService';
@@ -10,7 +11,7 @@ import { TRY_ON_CATEGORIES } from '../utils/constants';
 import {
   Sun, Moon, LayoutList, Play, Download, Settings, Trash2,
   HelpCircle, FileText, FileDown, FileUp, FolderUp, Shirt, Database, Plus,
-  ChevronDown, X, Eraser, Check, ZoomIn,
+  ChevronDown, X, Eraser, Check, ZoomIn, Zap, RefreshCw, Square,
   Image as ImageIcon
 } from 'lucide-react';
 import { ImageModal } from './ImageModal';
@@ -61,12 +62,15 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
   });
   
   const [sharedModel, setSharedModel] = useState<boolean>(false);
+  const [useVipModel, setUseVipModel] = useState<boolean>(false);
   const [concurrency, setConcurrency] = useState<number>(6);
   const [isProcessing, setIsProcessing] = useState(false);
+  const isProcessingRef = useRef(false);
   const [checkedRowIds, setCheckedRowIds] = useState<Set<string>>(new Set());
   
   const [selectedRowId, setSelectedRowId] = useState<string>('001');
   const [showZipModal, setShowZipModal] = useState(false);
+  const [showGuideModal, setShowGuideModal] = useState(false);
   const [modalState, setModalState] = useState<{images: string[], index: number} | null>(null);
   const zipInputRef = useRef<HTMLInputElement>(null);
 
@@ -80,7 +84,7 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
   const totalCost = rows.reduce((acc, row) => {
       const garmentsCount = row.garmentImages.filter(g => !!g).length;
       if (garmentsCount > 0 && row.personImage) {
-           return acc + (getCost('image', row.quality, isVipUser) * row.count);
+           return acc + (getCost('image', row.quality, useVipModel) * row.count);
       }
       return acc;
   }, 0);
@@ -354,7 +358,7 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
   };
 
   const startBatchProcess = async () => {
-    const pendingRows = rows.filter(r => r.status === 'idle' || r.status === 'failed');
+    const pendingRows = rows.filter(r => r.status === 'idle');
     const validRows = pendingRows.filter(r => r.personImage && r.garmentImages.filter(g => !!g).length > 0);
 
     if (validRows.length === 0) {
@@ -363,11 +367,14 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
     }
 
     setIsProcessing(true);
+    isProcessingRef.current = true;
     
     let currentIndex = 0;
 
     const processRow = async () => {
         while (currentIndex < validRows.length) {
+            if (!isProcessingRef.current) break;
+
             const index = currentIndex;
             currentIndex++;
             const row = validRows[index];
@@ -403,7 +410,7 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
                     row.quality,
                     [],
                     controller.signal,
-                    isVipUser,
+                    useVipModel,
                     undefined,
                     undefined,
                     row.garmentImages.filter(g => !!g).length > 1 ? 'general' : 'single'
@@ -430,10 +437,141 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
 
     await Promise.all(processWorkers);
     
+    if (isProcessingRef.current) {
+        setIsProcessing(false);
+        isProcessingRef.current = false;
+        showToast(language === 'zh' ? '批量生成完成' : 'Batch process complete', 'success');
+    }
+  };
+
+  const stopBatchProcess = () => {
+    isProcessingRef.current = false;
     setIsProcessing(false);
+    showToast(language === 'zh' ? '已终止未开始的任务' : 'Terminated unstarted tasks', 'info');
+  };
+
+  const retryRow = async (e: React.MouseEvent, rowId: string) => {
+    e.stopPropagation();
+    const row = rows.find(r => r.id === rowId);
+    if (!row || !row.personImage || row.garmentImages.filter(g => !!g).length === 0) {
+        showToast(language === 'zh' ? "图片不完整，无法重试" : "Incomplete images, cannot retry", "error");
+        return;
+    }
+
+    const jobId = crypto.randomUUID();
+    setRows(prev => prev.map(r => r.id === row.id ? { ...r, status: 'processing', jobId, resultImages: [] } : r));
+    
+    const newItem: TryOnHistoryItem = {
+        id: jobId,
+        type: 'try-on',
+        timestamp: Date.now(),
+        personImage: row.personImage!,
+        garmentImage: row.garmentImages[0],
+        garmentImages: row.garmentImages.filter(g => !!g),
+        resultImages: [],
+        category: row.type as any,
+        lighting: null,
+        quality: row.quality,
+        status: 'processing'
+    };
+    onAddHistoryItem(newItem);
+    startTask('try-on');
+
+    try {
+        const controller = new AbortController();
+        const results = await generateTryOn(
+            row.personImage!,
+            row.garmentImages.filter(g => !!g),
+            row.type as any,
+            row.count,
+            null,
+            null,
+            row.quality,
+            [],
+            controller.signal,
+            useVipModel,
+            undefined,
+            undefined,
+            row.garmentImages.filter(g => !!g).length > 1 ? 'general' : 'single'
+        );
+        
+        onUpdateHistoryItem(jobId, { status: 'complete', resultImages: results, duration: Date.now() - newItem.timestamp, isRead: true });
+        setRows(prev => prev.map(r => r.id === row.id ? { ...r, status: 'completed', resultImages: results } : r));
+        refreshBalance();
+    } catch (err) {
+        console.error(err);
+        onUpdateHistoryItem(jobId, { status: 'failed', error: err instanceof Error ? err.message : 'Failed' });
+        setRows(prev => prev.map(r => r.id === row.id ? { ...r, status: 'failed', error: err instanceof Error ? err.message : 'Failed' } : r));
+    } finally {
+        finishTask('try-on');
+    }
   };
 
   const selectedRow = rows.find(r => r.id === selectedRowId);
+
+  const [showDownloadMenu, setShowDownloadMenu] = useState(false);
+  const downloadMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (downloadMenuRef.current && !downloadMenuRef.current.contains(event.target as Node)) {
+        setShowDownloadMenu(false);
+      }
+    }
+    if (showDownloadMenu) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showDownloadMenu]);
+
+  const downloadResults = async (mode: 'flat' | 'folder' = 'folder') => {
+    setShowDownloadMenu(false);
+    const targetRowIds = checkedRowIds.size > 0 
+      ? Array.from(checkedRowIds)
+      : rows.filter(r => r.status === 'completed').map(r => r.id);
+
+    const rowsToDownload = rows.filter(r => targetRowIds.includes(r.id) && r.resultImages.length > 0);
+
+    if (rowsToDownload.length === 0) {
+      showToast(language === 'zh' ? '没有可下载的结果' : 'No results to download', 'error');
+      return;
+    }
+
+    showToast(language === 'zh' ? '正在打包下载, 请稍候...' : 'Zipping images, please wait...', 'info');
+
+    const zip = new JSZip();
+
+    try {
+      for (const row of rowsToDownload) {
+        const folderName = `${language === 'zh' ? '任务' : 'Task'}_${row.id.slice(-4)}`;
+        const folder = mode === 'folder' ? zip.folder(folderName) : zip;
+        if (!folder) continue;
+
+        for (let i = 0; i < row.resultImages.length; i++) {
+          const imgUrl = row.resultImages[i];
+          try {
+            const res = await fetch(imgUrl);
+            const blob = await res.blob();
+            const fileName = mode === 'folder' 
+                ? `result_${i + 1}.jpg` 
+                : `${folderName}_result_${i + 1}.jpg`;
+            folder.file(fileName, blob);
+          } catch (err) {
+            console.error(`Failed to fetch image for row ${row.id}:`, err);
+          }
+        }
+      }
+
+      const content = await zip.generateAsync({ type: 'blob' });
+      saveAs(content, `batch-results-${Date.now()}.zip`);
+      showToast(language === 'zh' ? '下载完成' : 'Download complete', 'success');
+    } catch (err) {
+      console.error(err);
+      showToast(language === 'zh' ? '打包下载失败' : 'Failed to zip images', 'error');
+    }
+  };
 
   return (
     <div className="flex flex-col h-full w-full bg-stone-50 dark:bg-[#1C1C1C] text-stone-900 dark:text-stone-300 font-sans">
@@ -467,7 +605,7 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center justify-between px-6 py-3 border-b border-stone-200 dark:border-stone-800 bg-white dark:bg-[#1f1f1f] text-xs shrink-0 overflow-x-auto custom-scrollbar gap-4">
+      <div className="flex items-center justify-between px-6 py-3 border-b border-stone-200 dark:border-stone-800 bg-white dark:bg-[#1f1f1f] text-xs shrink-0 flex-wrap gap-4 z-40 relative">
         <div className="flex items-center gap-6 shrink-0">
           <div className="flex items-center gap-2">
             <span className="dark:text-stone-300">{language === 'zh' ? '批量队列' : 'Queue'}</span>
@@ -477,7 +615,7 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
 
         <div className="flex items-center gap-4 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="text-stone-500">{language === 'zh' ? '单个任务积分 ' : 'Cost Per Task '} <span className="text-stone-800 dark:text-stone-200">{selectedRow ? getCost('image', selectedRow.quality, isVipUser) : 0}</span></span>
+            <span className="text-stone-500">{language === 'zh' ? '单个任务积分 ' : 'Cost Per Task '} <span className="text-stone-800 dark:text-stone-200">{selectedRow ? getCost('image', selectedRow.quality, useVipModel) : 0}</span></span>
             <span className="text-stone-500 ml-2">{language === 'zh' ? '预计总积分 ' : 'Total Est. Cost '} <span className="text-stone-800 dark:text-stone-200">{totalCost}</span></span>
           </div>
           <div className="h-4 w-px bg-stone-300 dark:bg-stone-700 mx-2"></div>
@@ -489,9 +627,46 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
           <button onClick={resetWorkbench} className="text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white transition-colors">
              {language === 'zh' ? '重置' : 'Reset'}
           </button>
-          <button onClick={startBatchProcess} disabled={isProcessing} className={`px-4 py-1.5 rounded-md font-medium flex items-center gap-2 transition-colors ${isProcessing ? 'bg-stone-200 text-stone-500 dark:bg-stone-800/60 dark:text-stone-400 cursor-not-allowed' : 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 hover:bg-stone-800 dark:hover:bg-white'}`}>
-            {isProcessing ? (language === 'zh' ? '处理中...' : 'Processing...') : (language === 'zh' ? '开始批量生成' : 'Start Batch Process')}
-          </button>
+          <div className="relative" ref={downloadMenuRef}>
+            <button
+              onClick={() => setShowDownloadMenu(!showDownloadMenu)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-[#2A2A2A] transition-colors"
+              title={language === 'zh' ? '下载选中(若未选则下载全部)' : 'Download selected (or all if none selected)'}>
+              <Download className="w-3.5 h-3.5" />
+              <span className="font-medium">{language === 'zh' ? '批量下载' : 'Download'}</span>
+              <ChevronDown className="w-3.5 h-3.5 opacity-50" />
+            </button>
+            {showDownloadMenu && (
+              <div className="absolute right-0 top-full mt-1 w-52 bg-white dark:bg-[#1C1C1C] border border-stone-200 dark:border-stone-800 rounded-md shadow-lg overflow-hidden z-[200]">
+                <button
+                  onClick={() => downloadResults('flat')}
+                  className="w-full text-left px-4 py-3 flex items-center gap-2 text-sm text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-[#2A2A2A] transition"
+                >
+                  <FolderUp className="w-4 h-4 text-stone-400" />
+                  <span>{language === 'zh' ? '方案A (扁平化合并)' : 'Plan A (Flat Layout)'}</span>
+                </button>
+                <div className="h-px bg-stone-100 dark:bg-stone-800 mx-2"></div>
+                <button
+                  onClick={() => downloadResults('folder')}
+                  className="w-full text-left px-4 py-3 flex items-center gap-2 text-sm text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-[#2A2A2A] transition"
+                >
+                  <LayoutList className="w-4 h-4 text-stone-400" />
+                  <span>{language === 'zh' ? '方案B (按任务分目录)' : 'Plan B (By Folders)'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+          {isProcessing ? (
+            <button onClick={stopBatchProcess} className="px-4 py-1.5 rounded-md font-medium flex items-center gap-2 transition-colors bg-red-600 hover:bg-red-700 text-white dark:bg-red-700 dark:hover:bg-red-800">
+              <Square className="w-4 h-4 fill-current" />
+              {language === 'zh' ? '暂停/终止未开始任务' : 'Pause/Stop Tasks'}
+            </button>
+          ) : (
+            <button onClick={startBatchProcess} disabled={isProcessing} className="px-4 py-1.5 rounded-md font-medium flex items-center gap-2 transition-colors bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 hover:bg-stone-800 dark:hover:bg-white text-sm">
+              <Play className="w-4 h-4 fill-current" />
+              {language === 'zh' ? '开始批量生成' : 'Start Batch Process'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -511,19 +686,31 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
                 <input type="range" min="1" max="5" value={concurrency} onChange={e => setConcurrency(parseInt(e.target.value))} className="w-24 accent-stone-800 dark:accent-stone-300" />
                 <span className="w-4">{concurrency}</span>
               </div>
+              {isVipUser && (
+                <>
+                  <div className="h-4 w-px bg-stone-300 dark:bg-stone-700"></div>
+                  <button 
+                    onClick={() => setUseVipModel(!useVipModel)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition ${useVipModel ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-300 dark:border-amber-700' : 'bg-transparent border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'}`}
+                  >
+                    <Zap className="w-3.5 h-3.5" />
+                    {language === 'zh' ? 'VIP极速' : 'VIP Speed'}
+                  </button>
+                </>
+              )}
             </div>
 
             <div className="flex items-center gap-2 text-xs shrink-0">
               <button 
-                onClick={() => zipInputRef.current?.click()} 
+                onClick={() => setShowZipModal(true)} 
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-stone-900 text-white dark:bg-white dark:text-stone-900 hover:bg-stone-800 dark:hover:bg-stone-200 transition shadow-sm whitespace-nowrap font-medium"
               >
                 <FolderUp className="w-3.5 h-3.5 opacity-80" />
-                <span>{language === 'zh' ? '导入 ZIP' : 'Import ZIP'}</span>
+                <span>{language === 'zh' ? '批量导入 ZIP' : 'Batch Import ZIP'}</span>
               </button>
 
               <div className="flex items-center rounded-md border border-stone-200 dark:border-stone-800/80 bg-white dark:bg-[#1C1C1C] shadow-sm p-0.5">
-                <button onClick={() => setShowZipModal(true)} className="flex items-center gap-1.5 px-2.5 py-1 rounded hover:bg-stone-100 dark:hover:bg-[#2A2A2A] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 transition whitespace-nowrap font-medium">
+                <button onClick={() => setShowGuideModal(true)} className="flex items-center gap-1.5 px-2.5 py-1 rounded hover:bg-stone-100 dark:hover:bg-[#2A2A2A] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 transition whitespace-nowrap font-medium">
                   <FileText className="w-3.5 h-3.5" />
                   <span>{language === 'zh' ? '使用说明' : 'Instructions'}</span>
                 </button>
@@ -544,9 +731,9 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
             </div>
           </div>
 
-          <div className="flex-1 overflow-auto custom-scrollbar p-0 md:p-4 xl:p-6 pb-32">
-            <div className="min-w-0 md:min-w-[1100px] md:border border-stone-200 dark:border-stone-800 md:rounded md:overflow-visible bg-white dark:bg-[#1E1E1E]">
-              <div className="hidden md:grid grid-cols-[40px_50px_minmax(100px,1fr)_minmax(280px,2fr)_minmax(400px,2fr)_minmax(100px,1fr)_minmax(100px,1fr)_80px] gap-2 items-center px-4 py-3 border-b border-stone-200 dark:border-stone-800 text-[11px] xl:text-xs font-medium text-stone-500 bg-stone-50 dark:bg-[#161616]">
+          <div className="flex-1 overflow-auto custom-scrollbar px-0 md:px-4 xl:px-6 pt-0 pb-32">
+            <div className="min-w-0 md:min-w-[1100px] md:border border-stone-200 dark:border-stone-800 md:rounded md:overflow-visible bg-white dark:bg-[#1E1E1E] md:mt-4 xl:mt-6">
+              <div className="hidden md:grid sticky top-0 z-30 md:rounded-t grid-cols-[40px_50px_minmax(100px,1fr)_minmax(280px,2fr)_minmax(400px,2fr)_minmax(100px,1fr)_minmax(100px,1fr)_80px] gap-2 items-center px-4 py-3 border-b border-stone-200 dark:border-stone-800 text-[11px] xl:text-xs font-medium text-stone-500 bg-stone-50 dark:bg-[#161616]">
                 <div className="flex justify-center">
                   <input 
                     type="checkbox" 
@@ -573,6 +760,7 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
                         onClearImage={(e, type, index) => handleClearImage(e, row.id, type, index)}
                         onClearAllImages={(e) => handleClearAllImages(e, row.id)}
                         onDelete={() => deleteRow(row.id)}
+                        onRetry={(e) => retryRow(e, row.id)}
                         isSelected={selectedRowId === row.id}
                         onSelect={() => setSelectedRowId(row.id)}
                         isChecked={checkedRowIds.has(row.id)}
@@ -720,6 +908,60 @@ export const BatchWorkbench: React.FC<BatchWorkbenchProps> = ({
 
       <input type="file" accept=".zip" ref={zipInputRef} className="hidden" onChange={handleZipUpload} />
 
+      {/* General Guide Modal */}
+      {showGuideModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4 lg:p-12 overflow-y-auto" onClick={() => setShowGuideModal(false)}>
+          <div className="bg-white dark:bg-[#141414] rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col border border-stone-200 dark:border-stone-800 relative" onClick={e => e.stopPropagation()}>
+            <div className="px-6 py-5 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-bold dark:text-white mb-1">{language === 'zh' ? '批量换装使用说明' : 'Batch Try-on Guide'}</h3>
+                <p className="text-xs text-stone-500">{language === 'zh' ? '了解如何高效地处理大量换装任务' : 'Learn how to efficiently process batch try-on tasks'}</p>
+              </div>
+              <button onClick={() => setShowGuideModal(false)} className="p-2 text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 transition bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 rounded-full">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="p-6 md:p-8 flex flex-col gap-6 overflow-y-auto bg-stone-50/50 dark:bg-[#1C1C1C]">
+               <div className="flex flex-col gap-4">
+                 <div className="bg-white dark:bg-[#242424] rounded-xl p-5 border border-stone-200 dark:border-stone-700 shadow-sm">
+                   <h4 className="font-bold text-sm mb-2 dark:text-stone-200">{language === 'zh' ? '1. 逐行换装' : '1. Row-by-row Try-on'}</h4>
+                   <p className="text-xs text-stone-500 leading-relaxed">
+                     {language === 'zh' ? '手动逐行上传人物图和服装图。每一行独立设置任务参数并单独生成结果。' : 'Manually upload person and garment images row by row. Each row has independent settings and results.'}
+                   </p>
+                 </div>
+                 
+                 <div className="bg-white dark:bg-[#242424] rounded-xl p-5 border border-stone-200 dark:border-stone-700 shadow-sm">
+                   <h4 className="font-bold text-sm mb-2 dark:text-stone-200">{language === 'zh' ? '2. 共享换装' : '2. Shared Try-on'}</h4>
+                   <p className="text-xs text-stone-500 leading-relaxed">
+                     {language === 'zh' ? '开启共享换装后，所有任务行将共享第一行的人物图。您只需在其他行上传不同的服装，即可快速预览同一模特的不同穿搭效果。' : 'Enable shared mode to share the first row\'s person image across all tasks. You only need to upload different garments for subsequent rows to quickly preview various outfits on the same model.'}
+                   </p>
+                 </div>
+
+                 <div className="bg-white dark:bg-[#242424] rounded-xl p-5 border border-stone-200 dark:border-stone-700 shadow-sm">
+                   <h4 className="font-bold text-sm mb-2 dark:text-stone-200">{language === 'zh' ? '3. 批量导入 ZIP' : '3. Batch Import ZIP'}</h4>
+                   <p className="text-xs text-stone-500 leading-relaxed mb-3">
+                     {language === 'zh' ? '一键上传包含多组图片的 ZIP 压缩包，系统将自动解析文件夹结构并生成对应的成百上千条任务行。点击顶部"批量导入 ZIP"查看具体支持的目录结构格式。' : 'Upload a ZIP archive containing multiple sets of images in one click. The system will automatically parse the folder structure and generate hundreds of tasks. Click "Batch Import ZIP" at the top to see the supported directory structures.'}
+                   </p>
+                 </div>
+
+                 <div className="bg-white dark:bg-[#242424] rounded-xl p-5 border border-stone-200 dark:border-stone-700 shadow-sm">
+                   <h4 className="font-bold text-sm mb-2 dark:text-stone-200">{language === 'zh' ? '4. 下载与管理' : '4. Download & Manage'}</h4>
+                   <p className="text-xs text-stone-500 leading-relaxed">
+                     {language === 'zh' ? '任务处理过程中，您可以随时暂停或终止。任务完成后，可使用"批量下载"功能将所有结果按不同组织方式打包下载。针对个别失败或效果不佳的任务，可以通过任务行的"重试"按钮独立重新生成。' : 'During processing, you can pause or stop tasks at any time. Once completed, use the "Download" feature to pack and download all results in different folder structures. For failed or unsatisfactory tasks, click the "Retry" button on the task row to regenerate individually.'}
+                   </p>
+                 </div>
+               </div>
+            </div>
+            <div className="p-4 border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-[#141414] flex justify-end">
+                <button onClick={() => setShowGuideModal(false)} className="px-5 py-2 text-sm rounded-full bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 hover:bg-stone-800 dark:hover:bg-white transition font-medium">
+                  {language === 'zh' ? '知道了' : 'Got it'}
+                </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ZIP Info Modal */}
       {showZipModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4 lg:p-12 overflow-y-auto">
@@ -828,6 +1070,7 @@ const TableRow = ({
     onClearImage,
     onClearAllImages,
     onDelete, 
+    onRetry,
     isSelected, 
     onSelect,
     isChecked,
@@ -843,6 +1086,7 @@ const TableRow = ({
     onClearImage: (e: React.MouseEvent, type: 'person' | 'garment', index?: number) => void;
     onClearAllImages: (e: React.MouseEvent) => void;
     onDelete: () => void;
+    onRetry: (e: React.MouseEvent) => void;
     isSelected: boolean;
     onSelect: () => void;
     isChecked: boolean;
@@ -909,6 +1153,11 @@ const TableRow = ({
         <button onClick={(e) => onClearAllImages(e)} className="hover:text-amber-500 p-1 transition-colors" title={language === 'zh' ? '一键清理图像' : 'Clear all images'}>
           <Eraser className="w-4 h-4" />
         </button>
+        {(row.status === 'completed' || row.status === 'failed') && (
+          <button onClick={(e) => onRetry(e)} className="hover:text-blue-500 p-1 transition-colors" title={language === 'zh' ? '重试生成' : 'Retry processing'}>
+            <RefreshCw className="w-4 h-4" />
+          </button>
+        )}
         <button onClick={(e) => { e.stopPropagation(); onDelete(); }} className="hover:text-red-500 p-1 transition-colors" title={language === 'zh' ? '删除行' : 'Delete row'}>
           <Trash2 className="w-4 h-4" />
         </button>
@@ -961,7 +1210,7 @@ const TableRow = ({
           options={[
             { label: '1K', value: 'standard' },
             { label: '2K', value: 'hd' },
-            { label: '4K', value: 'pro' }
+            { label: '4K', value: 'uhd' }
           ]}
           onChange={(val) => onUpdateConfig('quality', val)}
           disabled={row.status === 'processing'}
@@ -1077,6 +1326,11 @@ const TableRow = ({
       <button onClick={(e) => onClearAllImages(e)} className="hover:text-amber-500 p-1 transition-colors" title={language === 'zh' ? '一键清理图像' : 'Clear all images'}>
         <Eraser className="w-4 h-4" />
       </button>
+      {(row.status === 'completed' || row.status === 'failed') && (
+        <button onClick={(e) => onRetry(e)} className="hover:text-blue-500 p-1 transition-colors" title={language === 'zh' ? '重试生成' : 'Retry processing'}>
+          <RefreshCw className="w-4 h-4" />
+        </button>
+      )}
       <button onClick={(e) => { e.stopPropagation(); onDelete(); }} className="hover:text-red-500 p-1 transition-colors" title={language === 'zh' ? '删除行' : 'Delete row'}>
         <Trash2 className="w-4 h-4" />
       </button>

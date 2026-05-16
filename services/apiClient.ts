@@ -31,10 +31,14 @@ export const getCustomSettings = () => {
   const stored = localStorage.getItem('vogue_use_custom');
   const useCustom = stored === null ? true : stored === 'true';
   const isDev = localStorage.getItem('vogue_dev_mode') === 'true';
+  let apiKey = localStorage.getItem('vogue_custom_key') || '';
+  if (apiKey === 'undefined') apiKey = '';
+  let customUrl = localStorage.getItem('vogue_custom_url') || '';
+  if (customUrl === 'undefined') customUrl = '';
   return {
     useCustom,
-    apiKey: localStorage.getItem('vogue_custom_key') || '',
-    baseUrl: isDev ? (localStorage.getItem('vogue_custom_url') || '') : ''
+    apiKey,
+    baseUrl: isDev ? customUrl : ''
   };
 };
 
