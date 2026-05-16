@@ -151,6 +151,23 @@ async function startServer() {
     res.json({ success: true });
   });
 
+  // 5. Admin Authentication
+  app.post("/api/auth/admin", async (req, res) => {
+    const { password } = req.body;
+    let storedPassword = await my_kv.get("adminPassword");
+    if (storedPassword === null) {
+      // Initialize default password if not set
+      storedPassword = "gnk888"; 
+      await my_kv.put("adminPassword", storedPassword);
+    }
+    
+    if (password === storedPassword) {
+      res.json({ success: true });
+    } else {
+      res.status(401).json({ success: false, message: "Invalid password" });
+    }
+  });
+
   // --- Vite Middleware for Development ---
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({

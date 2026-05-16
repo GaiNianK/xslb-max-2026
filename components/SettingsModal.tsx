@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { translations } from '../utils/translations';
-import { Language } from '../types';
+import { Language, ViewMode } from '../types';
 import { checkCustomApiBalance } from '../services/customApiService';
 import { usePricing } from '../contexts/PricingContext';
 
@@ -9,9 +9,10 @@ interface SettingsModalProps {
     isOpen: boolean;
     onClose: () => void;
     language: Language;
+    onNavigate?: (view: ViewMode) => void;
 }
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, language }) => {
+export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, language, onNavigate }) => {
     const t = translations[language];
     const { refreshBalance, balance: globalBalance, expiresAt: globalExpiresAt } = usePricing();
     
@@ -31,6 +32,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, l
 
     // UI State
     const [isNoticeOpen, setIsNoticeOpen] = useState(false);
+    const [showAdminAuth, setShowAdminAuth] = useState(false);
+    const [adminPass, setAdminPass] = useState('');
+    const [authError, setAuthError] = useState(false);
+    const [isVerifying, setIsVerifying] = useState(false);
+
+    // Admin Auth Logic
+    const handleAuth = async (pass: string) => {
+        if (!pass) return;
+        setIsVerifying(true);
+        try {
+            const response = await fetch('/api/auth/admin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: pass })
+            });
+            if (response.ok) {
+                if (onNavigate) {
+                    onNavigate('admin');
+                    onClose();
+                }
+            } else {
+                setAuthError(true);
+            }
+        } catch (e) {
+            console.error(e);
+            setAuthError(true);
+        } finally {
+            setIsVerifying(false);
+        }
+    };
 
     // Initialization Logic
     useEffect(() => {
@@ -327,7 +358,55 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, l
                 </div>
 
                 {/* Footer */}
-                <div className="px-6 py-4 bg-stone-50 dark:bg-stone-950/50 border-t border-stone-100 dark:border-stone-800 flex justify-end shrink-0">
+                <div className="px-6 py-4 bg-stone-50 dark:bg-stone-950/50 border-t border-stone-100 dark:border-stone-800 flex justify-between items-center shrink-0">
+                    <div className="flex items-center gap-2">
+                        {!showAdminAuth ? (
+                            <button
+                                onClick={() => {
+                                    setShowAdminAuth(true);
+                                    setAdminPass('');
+                                    setAuthError(false);
+                                }}
+                                className="p-2 text-stone-200 dark:text-stone-700 hover:text-stone-400 dark:hover:text-stone-400 transition-colors rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800"
+                                title={language === 'zh' ? '管理后台' : 'Admin Panel'}
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 110-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 01-1.44-4.282m3.102.069a18.03 18.03 0 01-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 018.835 2.535M10.34 6.66a23.847 23.847 0 008.835-2.535m0 0A23.74 23.74 0 0018.795 3m.38 1.125a23.91 23.91 0 011.014 5.395m-1.014-8.81c-2.288 1.227-4.674 3.49-4.674 3.49m0 0l-5.694-5.694M14.545 10.518L6.444 2.417" /></svg>
+                            </button>
+                        ) : (
+                            <div className="flex items-center gap-1.5 animate-in fade-in slide-in-from-left-2 duration-300">
+                                <input 
+                                    type="password"
+                                    autoFocus
+                                    value={adminPass}
+                                    disabled={isVerifying}
+                                    onChange={(e) => {
+                                        setAdminPass(e.target.value);
+                                        setAuthError(false);
+                                    }}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                            handleAuth(adminPass);
+                                        }
+                                    }}
+                                    placeholder={isVerifying ? "..." : "••••••"}
+                                    className={`w-24 bg-white dark:bg-stone-900 border ${authError ? 'border-red-500' : 'border-stone-200 dark:border-stone-700'} rounded px-2 py-1 text-[10px] focus:outline-none focus:border-stone-400 transition-colors uppercase`}
+                                />
+                                <button 
+                                    onClick={() => handleAuth(adminPass)}
+                                    disabled={isVerifying}
+                                    className="p-1 text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 disabled:opacity-50"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-3.5 h-3.5"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+                                </button>
+                                <button 
+                                    onClick={() => setShowAdminAuth(false)}
+                                    className="p-1 text-stone-400 hover:text-stone-600"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-3 h-3"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                                </button>
+                            </div>
+                        )}
+                    </div>
                     <button 
                         onClick={handleSave}
                         className="px-6 py-2 bg-stone-700 dark:bg-stone-50 hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 font-bold rounded-lg transition-colors text-sm shadow-sm"

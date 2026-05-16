@@ -367,7 +367,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
                                     </div>
                                     <div className="flex-1 min-w-[120px]">
                                         <label className="text-[10px] text-stone-500 block mb-1">有效期</label>
-                                        <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none focus:border-indigo-400" placeholder="如: 永久有效" value={item.duration || ''} onChange={e => updatePricingArray('bPlan', 'items', idx, 'duration', e.target.value)} />
+                                        <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none focus:border-indigo-400" placeholder="如: 1年有效" value={item.duration || ''} onChange={e => updatePricingArray('bPlan', 'items', idx, 'duration', e.target.value)} />
                                     </div>
                                     <div className="w-full mt-2">
                                         <label className="text-[10px] text-stone-500 block mb-1">包含内容 (每行一条) (可选)</label>

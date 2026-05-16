@@ -97,11 +97,6 @@ export const GlobalSidebar: React.FC<GlobalSidebarProps> = ({
           id: 'marketing' as ViewMode, 
           label: language === 'zh' ? '产品分析' : 'Analysis', 
           icon: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
-        },
-        { 
-          id: 'admin' as ViewMode, 
-          label: language === 'zh' ? '管理后台' : 'Admin Panel', 
-          icon: <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 110-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 01-1.44-4.282m3.102.069a18.03 18.03 0 01-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 018.835 2.535M10.34 6.66a23.847 23.847 0 008.835-2.535m0 0A23.74 23.74 0 0018.795 3m.38 1.125a23.91 23.91 0 011.014 5.395m-1.014-8.81c-2.288 1.227-4.674 3.49-4.674 3.49m0 0l-5.694-5.694M14.545 10.518L6.444 2.417" /></svg>
         }
       ]
     }
@@ -197,15 +192,15 @@ export const GlobalSidebar: React.FC<GlobalSidebarProps> = ({
           ))}
         </div>
 
-        {/* Footer Actions (MOBILE ONLY) - Hidden on LG+ */}
-        <div className="lg:hidden p-4 border-t border-stone-200 dark:border-stone-800 bg-stone-100/50 dark:bg-stone-900/50 space-y-3 shrink-0 backdrop-blur-sm">
+        {/* Footer Actions - Tool icons always visible; others mobile-only */}
+        <div className="p-3 border-t border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/50 space-y-3 shrink-0 backdrop-blur-sm">
             
-            {/* 1. Status Row */}
-            <div className="grid grid-cols-2 gap-2">
-                <div className="flex flex-row items-center justify-between px-3 py-2 bg-white dark:bg-stone-800 rounded-xl border border-stone-200 dark:border-stone-700 shadow-sm group h-12 relative">
-                    <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">{t.points}</span>
-                        <span className={`text-sm font-mono font-bold ${balance ? 'text-stone-700 dark:text-stone-200' : 'text-stone-400'}`}>
+            {/* 1. Status Row (Mobile Only - redundant on desktop) */}
+            <div className="lg:hidden grid grid-cols-2 gap-2">
+                <div className="flex flex-row items-center justify-between px-2.5 py-2 bg-white dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700 shadow-sm group h-10 relative">
+                    <div className="flex items-center gap-1.5 overflow-hidden">
+                        <span className="text-[9px] font-bold text-stone-400 uppercase tracking-tight shrink-0">{t.points}</span>
+                        <span className={`text-xs font-mono font-bold truncate ${balance ? 'text-stone-700 dark:text-stone-200' : 'text-stone-400'}`}>
                             {balance !== null ? balance : '--'}
                         </span>
                     </div>
@@ -215,7 +210,7 @@ export const GlobalSidebar: React.FC<GlobalSidebarProps> = ({
                         className="text-stone-400 hover:text-blue-500 dark:hover:text-blue-400 transition-colors disabled:opacity-50"
                         title="Refresh"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`}>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                         </svg>
                     </button>
@@ -223,55 +218,64 @@ export const GlobalSidebar: React.FC<GlobalSidebarProps> = ({
 
                 <button 
                     onClick={onOpenContact}
-                    className="flex items-center justify-center bg-white dark:bg-stone-800 rounded-xl border border-stone-200 dark:border-stone-700 shadow-sm hover:border-stone-300 dark:hover:border-stone-600 hover:bg-stone-50 dark:hover:bg-stone-700 transition-all h-12 group"
+                    className="flex items-center justify-center bg-white dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700 shadow-sm hover:border-stone-300 dark:hover:border-stone-600 hover:bg-stone-50 dark:hover:bg-stone-700 transition-all h-10 group"
                 >
-                    <span className="text-xs font-bold text-stone-500 dark:text-stone-400 group-hover:text-stone-900 dark:group-hover:text-white transition-colors">
-                        {language === 'zh' ? '联系作者' : 'Contact'}
+                    <span className="text-[10px] font-bold text-stone-500 dark:text-stone-400 group-hover:text-stone-900 dark:group-hover:text-white transition-colors">
+                        {language === 'zh' ? '联系' : 'Contact'}
                     </span>
                 </button>
             </div>
 
-            {/* 2. Tools Row */}
-            <div className="grid grid-cols-4 gap-2">
-                <ActionButton 
+            {/* 2. Tools Section (Always visible) */}
+            <div className="space-y-1.5">
+                {/* Rectangular Auth Code Button (Settings) */}
+                <button
                     onClick={onOpenSettings}
-                    label={language === 'zh' ? '设置' : 'Settings'}
-                    icon={<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.581-.495.644-.869l.214-1.281z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>}
-                />
-                <ActionButton 
-                    onClick={onOpenAnnouncement}
-                    label={language === 'zh' ? '系统公告' : 'Announcements'}
-                    active={hasAnnouncement}
-                    icon={<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" /></svg>}
-                />
-                <ActionButton 
-                    onClick={onToggleTheme}
-                    label={language === 'zh' ? '切换主题' : 'Switch Theme'}
-                    icon={isDarkMode 
-                        ? <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-                        : <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" /></svg>
-                    }
-                />
-                <ActionButton 
-                    onClick={onToggleLanguage}
-                    label={language === 'zh' ? '切换语言' : 'Language'}
-                    icon={
-                        <div className="flex items-center justify-center w-5 h-5 border border-current rounded font-bold text-[10px]">
-                            {language === 'en' ? 'CN' : 'EN'}
-                        </div>
-                    }
-                />
+                    className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-white dark:bg-stone-800 text-stone-500 dark:text-stone-400 rounded-lg border border-stone-200 dark:border-stone-700 hover:border-stone-300 dark:hover:border-stone-600 hover:text-stone-900 dark:hover:text-stone-200 transition-all shadow-sm group"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 transition-transform group-hover:rotate-45"><path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.581-.495.644-.869l.214-1.281z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    <span className="text-[11px] font-bold">
+                        {language === 'zh' ? '授权激活' : 'Activate License'}
+                    </span>
+                </button>
+
+                {/* Grid for other three tools */}
+                <div className="grid grid-cols-3 gap-1.5">
+                    <ActionButton 
+                        onClick={onOpenAnnouncement}
+                        label={language === 'zh' ? '公告' : 'News'}
+                        active={hasAnnouncement}
+                        icon={<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" /></svg>}
+                    />
+                    <ActionButton 
+                        onClick={onToggleTheme}
+                        label={language === 'zh' ? '主题' : 'Theme'}
+                        icon={isDarkMode 
+                            ? <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                            : <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" /></svg>
+                        }
+                    />
+                    <ActionButton 
+                        onClick={onToggleLanguage}
+                        label={language === 'zh' ? '语言' : 'Lang'}
+                        icon={
+                            <div className="flex items-center justify-center w-4 h-4 border border-current rounded font-bold text-[8px]">
+                                {language === 'en' ? 'CN' : 'EN'}
+                            </div>
+                        }
+                    />
+                </div>
             </div>
 
-            {/* 3. Pricing Button */}
+            {/* 3. Pricing Button (Mobile Only - redundant on desktop) */}
             <button
               onClick={onOpenPricing}
-              className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-stone-800 to-stone-900 dark:from-stone-100 dark:to-stone-300 hover:from-black hover:to-stone-800 dark:hover:from-white dark:hover:to-stone-200 text-white dark:text-stone-900 py-3 rounded-xl shadow-lg transition-all text-sm font-bold transform hover:scale-[1.02] active:scale-[0.98] group"
+              className="lg:hidden w-full flex items-center justify-center gap-2 bg-stone-900 dark:bg-stone-50 hover:bg-black dark:hover:bg-white text-white dark:text-stone-900 py-2.5 rounded-lg shadow-sm transition-all text-xs font-bold transform active:scale-[0.98] group"
             >
-               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-yellow-400 dark:text-stone-900 group-hover:rotate-12 transition-transform">
+               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 text-yellow-500 group-hover:rotate-12 transition-transform">
                   <path fillRule="evenodd" d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zm.75-13a.75.75 0 00-1.5 0v2.25H9a.75.75 0 000 1.5h2.25V15a.75.75 0 001.5 0v-2.25H15a.75.75 0 000-1.5h-2.25V9z" clipRule="evenodd" />
                </svg>
-               {language === 'zh' ? '购买套餐' : 'Upgrade Plan'}
+               {language === 'zh' ? '购买套餐' : 'Upgrade'}
             </button>
         </div>
       </aside>

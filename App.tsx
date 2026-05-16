@@ -315,6 +315,7 @@ const AppContent: React.FC = () => {
         isOpen={isSettingsOpen} 
         onClose={() => setIsSettingsOpen(false)} 
         language={language} 
+        onNavigate={navigateTo}
       />
 
       <AnnouncementModal

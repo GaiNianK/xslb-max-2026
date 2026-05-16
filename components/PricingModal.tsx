@@ -78,7 +78,7 @@ const PlanCard: React.FC<{
         // 3. Standard Benefits
         if (type === 'b') {
             features.push("高速生成通道");
-            features.push("授权码永久有效");
+            features.push("授权码1年有效");
             features.push("充值积分优惠");
         }
     }
@@ -135,7 +135,7 @@ const PlanCard: React.FC<{
                 </div>
                 <div className="flex justify-between items-center text-xs">
                     <span className="text-stone-500 dark:text-stone-400 font-medium">有效期</span>
-                    <span className="font-bold text-stone-800 dark:text-stone-200">{item.duration || (type === "a" ? "1个月" : "永久有效")}</span>
+                    <span className="font-bold text-stone-800 dark:text-stone-200">{item.duration || (type === "a" ? "1个月" : "1年有效")}</span>
                 </div>
             </div>
 
@@ -263,7 +263,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                     onClick={() => setActiveTab('b-plan')}
                                     className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${activeTab === 'b-plan' ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-sm' : 'text-stone-500 dark:text-stone-400 hover:text-stone-700'}`}
                                 >
-                                    {data?.bPlan?.title || "B套餐"} (永久)
+                                    {data?.bPlan?.title || "B套餐"} (年付)
                                 </button>
                             </div>
                         </>
