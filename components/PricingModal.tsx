@@ -56,27 +56,31 @@ const PlanCard: React.FC<{
     // Cost per credit
     const perCreditCost = creditsNum > 0 ? (priceNum / creditsNum).toFixed(3) : '0';
 
-    const features: string[] = [];
+    let features: string[] = [];
 
-    // 1. Image Estimation & Cost (The "Math")
-    if (imageCount > 0) {
-        features.push(`约可生成 ${imageCount} 张图片`);
-        features.push(`折合 ${perCreditCost}元 / 积分`);
-    }
+    if (item.features && item.features.some(f => f.trim())) {
+        features = item.features.filter(f => f.trim() !== '');
+    } else {
+        // 1. Image Estimation & Cost (The "Math")
+        if (imageCount > 0) {
+            features.push(`约可生成 ${imageCount} 张图片`);
+            features.push(`折合 ${perCreditCost}元 / 积分`);
+        }
 
-    // 2. Concurrency Limits (Specific Request)
-    if (type === 'a') {
-        features.push("单项功能并发: 3个");
-        features.push("可补差价升级B套餐");
-    } else if (type === 'b') {
-        features.push("单项功能并发: 6个");
-    }
+        // 2. Concurrency Limits (Specific Request)
+        if (type === 'a') {
+            features.push("单项功能并发: 3个");
+            features.push("可补差价升级B套餐");
+        } else if (type === 'b') {
+            features.push("单项功能并发: 6个");
+        }
 
-    // 3. Standard Benefits
-    if (type === 'b') {
-        features.push("高速生成通道");
-        features.push("授权码永久有效");
-        features.push("充值积分优惠");
+        // 3. Standard Benefits
+        if (type === 'b') {
+            features.push("高速生成通道");
+            features.push("授权码永久有效");
+            features.push("充值积分优惠");
+        }
     }
 
     return (

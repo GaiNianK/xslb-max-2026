@@ -28,6 +28,7 @@ export interface PricingPlanItem {
     duration: string;
     highlight?: boolean;
     extraLarge?: boolean; // New property for visual emphasis
+    features?: string[]; // New property for custom features
 }
 
 export interface DiscountGridRow {
