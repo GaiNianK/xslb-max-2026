@@ -241,85 +241,189 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
 
           {activeTab === 'pricing' && pricingData && (
             <section className="space-y-6">
-                <div className="bg-white dark:bg-stone-800 p-6 rounded-2xl shadow-sm border border-stone-200 dark:border-stone-700">
-                    <h3 className="text-lg font-semibold mb-4 text-stone-900 dark:text-stone-100">A套餐配置</h3>
-                    <div className="mb-4">
-                        <label className="block text-xs font-medium text-stone-500 mb-1">主标题</label>
-                        <input className="w-full max-w-sm bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                <div className="bg-white dark:bg-stone-800 p-8 rounded-2xl shadow-sm border border-stone-200 dark:border-stone-700">
+                    <h3 className="text-xl font-bold mb-6 text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                        <span className="w-1.5 h-5 bg-amber-500 rounded-full"></span> 
+                        A套餐配置
+                    </h3>
+                    
+                    <div className="mb-6 bg-stone-50 dark:bg-stone-900/50 p-4 rounded-xl border border-stone-100 dark:border-stone-700/50">
+                        <label className="block text-sm font-bold text-stone-700 dark:text-stone-300 mb-2">主标题</label>
+                        <input className="w-full max-w-md bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2.5 text-sm text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-blue-500 transition-all outline-none" 
                             value={pricingData.aPlan?.title || ''} onChange={e => setPricingData({...pricingData, aPlan: {...pricingData.aPlan, title: e.target.value}})} />
                     </div>
                     
-                    <h4 className="text-sm font-medium mt-6 mb-2">主要档位</h4>
-                    <div className="space-y-3">
-                        {pricingData.aPlan?.items?.map((item: any, idx: number) => (
-                            <div key={idx} className="flex gap-2 items-center">
-                                <input className="flex-1 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" placeholder="原价 (如: 200元)" value={item.originalPrice || ''} onChange={e => updatePricingArray('aPlan', 'items', idx, 'originalPrice', e.target.value)} />
-                                <input className="flex-1 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" placeholder="现价 (如: 119元)" value={item.price || ''} onChange={e => updatePricingArray('aPlan', 'items', idx, 'price', e.target.value)} />
-                                <input className="flex-1 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" placeholder="积分 (如: 1000积分)" value={item.credits || ''} onChange={e => updatePricingArray('aPlan', 'items', idx, 'credits', e.target.value)} />
-                                <input className="flex-1 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" placeholder="时长 (如: 1个月)" value={item.duration || ''} onChange={e => updatePricingArray('aPlan', 'items', idx, 'duration', e.target.value)} />
-                            </div>
-                        ))}
+                    <div className="mb-8">
+                        <div className="flex justify-between items-center mb-3">
+                            <h4 className="text-base font-bold text-stone-800 dark:text-stone-200">主要档位</h4>
+                            <span className="text-xs text-stone-500">如：1个月体验包</span>
+                        </div>
+                        <div className="space-y-3">
+                            {pricingData.aPlan?.items?.map((item: any, idx: number) => (
+                                <div key={idx} className="flex flex-wrap gap-3 items-center bg-stone-50 dark:bg-stone-800/80 p-3 rounded-xl border border-stone-100 dark:border-stone-700">
+                                    <div className="flex-1 min-w-[120px]">
+                                        <label className="text-[10px] text-stone-500 block mb-1">原价</label>
+                                        <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none focus:border-amber-400" placeholder="如: 200元" value={item.originalPrice || ''} onChange={e => updatePricingArray('aPlan', 'items', idx, 'originalPrice', e.target.value)} />
+                                    </div>
+                                    <div className="flex-1 min-w-[120px]">
+                                        <label className="text-[10px] text-stone-500 block mb-1">现价</label>
+                                        <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none focus:border-amber-400" placeholder="如: 119元" value={item.price || ''} onChange={e => updatePricingArray('aPlan', 'items', idx, 'price', e.target.value)} />
+                                    </div>
+                                    <div className="flex-1 min-w-[120px]">
+                                        <label className="text-[10px] text-stone-500 block mb-1">包含积分</label>
+                                        <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none focus:border-amber-400" placeholder="如: 1000积分" value={item.credits || ''} onChange={e => updatePricingArray('aPlan', 'items', idx, 'credits', e.target.value)} />
+                                    </div>
+                                    <div className="flex-1 min-w-[120px]">
+                                        <label className="text-[10px] text-stone-500 block mb-1">有效期</label>
+                                        <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none focus:border-amber-400" placeholder="如: 1个月" value={item.duration || ''} onChange={e => updatePricingArray('aPlan', 'items', idx, 'duration', e.target.value)} />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     </div>
 
-                    <h4 className="text-sm font-medium mt-6 mb-2">充值加包</h4>
-                    <div className="space-y-3">
-                        {pricingData.aPlan?.topUpItems?.map((item: any, idx: number) => (
-                            <div key={idx} className="flex gap-2 items-center">
-                                <input className="flex-1 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" placeholder="充值金额" value={item.price || ''} onChange={e => updatePricingArray('aPlan', 'topUpItems', idx, 'price', e.target.value)} />
-                                <input className="flex-1 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" placeholder="获得积分" value={item.credits || ''} onChange={e => updatePricingArray('aPlan', 'topUpItems', idx, 'credits', e.target.value)} />
-                            </div>
-                        ))}
+                    <div>
+                        <div className="flex justify-between items-center mb-3">
+                            <h4 className="text-base font-bold text-stone-800 dark:text-stone-200">充值加油包</h4>
+                            <button onClick={() => setPricingData({...pricingData, aPlan: {...pricingData.aPlan, topUpItems: [...(pricingData.aPlan?.topUpItems || []), {price: '', credits: ''}]}})} className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-3 py-1.5 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors">+ 增加项</button>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {pricingData.aPlan?.topUpItems?.map((item: any, idx: number) => (
+                                <div key={idx} className="flex gap-2 items-center relative bg-stone-50 dark:bg-stone-800/80 p-3 rounded-xl border border-stone-100 dark:border-stone-700 pl-10">
+                                    <button onClick={() => {
+                                        const newItems = [...pricingData.aPlan.topUpItems]; newItems.splice(idx, 1); setPricingData({...pricingData, aPlan: {...pricingData.aPlan, topUpItems: newItems}});
+                                    }} className="absolute left-2.5 text-stone-400 hover:text-red-500 hover:bg-white dark:hover:bg-stone-700 p-1 rounded-md transition-colors">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                                    </button>
+                                    <div className="w-1/2">
+                                        <label className="text-[10px] text-stone-500 block mb-1">充值额</label>
+                                        <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none" placeholder="100元" value={item.price || ''} onChange={e => updatePricingArray('aPlan', 'topUpItems', idx, 'price', e.target.value)} />
+                                    </div>
+                                    <div className="w-1/2">
+                                        <label className="text-[10px] text-stone-500 block mb-1">获得积分</label>
+                                        <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none" placeholder="500积分" value={item.credits || ''} onChange={e => updatePricingArray('aPlan', 'topUpItems', idx, 'credits', e.target.value)} />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </div>
 
-                <div className="bg-white dark:bg-stone-800 p-6 rounded-2xl shadow-sm border border-stone-200 dark:border-stone-700">
-                    <h3 className="text-lg font-semibold mb-4 text-stone-900 dark:text-stone-100">B套餐配置</h3>
-                    <div className="flex gap-4 mb-4">
+                <div className="bg-white dark:bg-stone-800 p-8 rounded-2xl shadow-sm border border-stone-200 dark:border-stone-700">
+                    <h3 className="text-xl font-bold mb-6 text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                        <span className="w-1.5 h-5 bg-indigo-500 rounded-full"></span> 
+                        B套餐配置
+                    </h3>
+                    
+                    <div className="flex flex-col md:flex-row gap-4 mb-8 bg-stone-50 dark:bg-stone-900/50 p-4 rounded-xl border border-stone-100 dark:border-stone-700/50">
                         <div className="flex-1">
-                            <label className="block text-xs font-medium text-stone-500 mb-1">主标题</label>
-                            <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                            <label className="block text-sm font-bold text-stone-700 dark:text-stone-300 mb-2">主标题</label>
+                            <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 transition-all" 
                                 value={pricingData.bPlan?.title || ''} onChange={e => setPricingData({...pricingData, bPlan: {...pricingData.bPlan, title: e.target.value}})} />
                         </div>
                         <div className="flex-[2]">
-                            <label className="block text-xs font-medium text-stone-500 mb-1">横幅标语</label>
-                            <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                            <label className="block text-sm font-bold text-stone-700 dark:text-stone-300 mb-2">横幅标语</label>
+                            <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 transition-all" 
                                 value={pricingData.bPlan?.banner || ''} onChange={e => setPricingData({...pricingData, bPlan: {...pricingData.bPlan, banner: e.target.value}})} />
                         </div>
                     </div>
                     
-                    <h4 className="text-sm font-medium mt-6 mb-2">主要档位</h4>
-                    <div className="space-y-3">
-                        {pricingData.bPlan?.items?.map((item: any, idx: number) => (
-                            <div key={idx} className="flex gap-2 items-center">
-                                <input className="flex-1 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" placeholder="现价 (如: 659元)" value={item.price || ''} onChange={e => updatePricingArray('bPlan', 'items', idx, 'price', e.target.value)} />
-                                <input className="flex-1 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" placeholder="积分 (如: 6000积分)" value={item.credits || ''} onChange={e => updatePricingArray('bPlan', 'items', idx, 'credits', e.target.value)} />
-                                <input className="flex-1 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" placeholder="时长 (如: 永久有效)" value={item.duration || ''} onChange={e => updatePricingArray('bPlan', 'items', idx, 'duration', e.target.value)} />
+                    <div className="mb-8">
+                        <h4 className="text-base font-bold mb-3 text-stone-800 dark:text-stone-200">主要档位</h4>
+                        <div className="space-y-3">
+                            {pricingData.bPlan?.items?.map((item: any, idx: number) => (
+                                <div key={idx} className="flex flex-wrap gap-3 items-center bg-stone-50 dark:bg-stone-800/80 p-3 rounded-xl border border-stone-100 dark:border-stone-700">
+                                    <div className="flex-[0.5] min-w-[80px]">
+                                        <label className="text-[10px] text-stone-500 block mb-1">原价(如有)</label>
+                                        <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none focus:border-indigo-400" placeholder="原价" value={item.originalPrice || ''} onChange={e => updatePricingArray('bPlan', 'items', idx, 'originalPrice', e.target.value)} />
+                                    </div>
+                                    <div className="flex-1 min-w-[120px]">
+                                        <label className="text-[10px] text-stone-500 block mb-1">现价</label>
+                                        <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none focus:border-indigo-400" placeholder="如: 659元" value={item.price || ''} onChange={e => updatePricingArray('bPlan', 'items', idx, 'price', e.target.value)} />
+                                    </div>
+                                    <div className="flex-1 min-w-[120px]">
+                                        <label className="text-[10px] text-stone-500 block mb-1">包含积分</label>
+                                        <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none focus:border-indigo-400" placeholder="如: 6000积分" value={item.credits || ''} onChange={e => updatePricingArray('bPlan', 'items', idx, 'credits', e.target.value)} />
+                                    </div>
+                                    <div className="flex-1 min-w-[120px]">
+                                        <label className="text-[10px] text-stone-500 block mb-1">有效期</label>
+                                        <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2 text-sm outline-none focus:border-indigo-400" placeholder="如: 永久有效" value={item.duration || ''} onChange={e => updatePricingArray('bPlan', 'items', idx, 'duration', e.target.value)} />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 className="text-base font-bold mb-3 text-stone-800 dark:text-stone-200">专属折扣矩阵配置</h4>
+                        <div className="bg-stone-50 dark:bg-stone-800/80 p-5 rounded-xl border border-stone-100 dark:border-stone-700">
+                            <div className="mb-6">
+                                <label className="block text-xs font-bold text-stone-600 dark:text-stone-400 mb-2">定义列 (代表不同的用户档位级别，需与上方主档位对应)</label>
+                                <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2.5 text-sm outline-none font-mono" 
+                                    placeholder="以逗号分隔，如: 659元档,1199元档"
+                                    value={(pricingData.bPlan?.discountColumns || []).join(',')} 
+                                    onChange={e => setPricingData({
+                                        ...pricingData, 
+                                        bPlan: {
+                                            ...pricingData.bPlan, 
+                                            discountColumns: e.target.value.split(',').map(s => s.trim())
+                                        }
+                                    })} />
                             </div>
-                        ))}
+                            
+                            <div>
+                                <div className="flex justify-between items-center mb-3">
+                                    <label className="block text-xs font-bold text-stone-600 dark:text-stone-400">定义充值行 (左边填金额，右边填各级别对应获取的积分)</label>
+                                    <button onClick={() => setPricingData({...pricingData, bPlan: {...pricingData.bPlan, discountRows: [...(pricingData.bPlan?.discountRows || []), {amount: '', credits: Array((pricingData.bPlan?.discountColumns || []).length).fill('')}]}})} className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 px-3 py-1.5 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors">+ 增加一行</button>
+                                </div>
+                                <div className="space-y-3">
+                                    {pricingData.bPlan?.discountRows?.map((row: any, idx: number) => (
+                                        <div key={idx} className="flex gap-2 items-center relative pl-10">
+                                            <button onClick={() => {
+                                                const newRows = [...pricingData.bPlan.discountRows]; newRows.splice(idx, 1); setPricingData({...pricingData, bPlan: {...pricingData.bPlan, discountRows: newRows}});
+                                            }} className="absolute left-2 text-stone-400 hover:text-red-500 hover:bg-white dark:hover:bg-stone-700 p-1.5 rounded-md transition-colors">
+                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                                            </button>
+                                            <input className="w-1/3 max-w-[200px] bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2.5 text-sm outline-none focus:border-indigo-400 font-bold" placeholder="充值: 100元" value={row.amount || ''} onChange={e => {
+                                                const newRows = [...pricingData.bPlan.discountRows]; newRows[idx].amount = e.target.value; setPricingData({...pricingData, bPlan: {...pricingData.bPlan, discountRows: newRows}});
+                                            }} />
+                                            <span className="text-stone-400">&rarr;</span>
+                                            <input className="flex-1 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-2.5 text-sm outline-none focus:border-indigo-400 font-mono" placeholder="积分如: 1000, 1200" value={(row.credits || []).join(', ')} onChange={e => {
+                                                const newRows = [...pricingData.bPlan.discountRows]; newRows[idx].credits = e.target.value.split(',').map(s => s.trim()); setPricingData({...pricingData, bPlan: {...pricingData.bPlan, discountRows: newRows}});
+                                            }} />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <div className="bg-white dark:bg-stone-800 p-6 rounded-2xl shadow-sm border border-stone-200 dark:border-stone-700">
-                    <h3 className="text-lg font-semibold mb-4 text-stone-900 dark:text-stone-100">配置备注与提示</h3>
-                    <div className="space-y-4">
+                <div className="bg-white dark:bg-stone-800 p-8 rounded-2xl shadow-sm border border-stone-200 dark:border-stone-700">
+                    <h3 className="text-xl font-bold mb-6 text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                        <span className="w-1.5 h-5 bg-stone-300 rounded-full"></span> 
+                        配置备注与提示
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-stone-50 dark:bg-stone-900/50 p-6 rounded-xl border border-stone-100 dark:border-stone-700/50">
                         <div>
-                            <label className="block text-xs font-medium text-stone-500 mb-1">页面底部提示</label>
-                            <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                            <label className="block text-sm font-bold text-stone-700 dark:text-stone-300 mb-2">页面底部提示文案</label>
+                            <textarea className="w-full h-24 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-3 text-sm outline-none resize-none focus:ring-2 focus:ring-stone-400" 
                                 value={pricingData.footer?.tip || ''} onChange={e => setPricingData({...pricingData, footer: {...pricingData.footer, tip: e.target.value}})} />
                         </div>
                         <div>
-                            <label className="block text-xs font-medium text-stone-500 mb-1">微信联系号 (ID)</label>
-                            <input className="w-max max-w-sm bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                            <label className="block text-sm font-bold text-stone-700 dark:text-stone-300 mb-2">管理员微信 (客服凭证)</label>
+                            <input className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg p-3 text-sm outline-none font-mono focus:ring-2 focus:ring-stone-400" 
                                 value={pricingData.footer?.wechatId || ''} onChange={e => setPricingData({...pricingData, footer: {...pricingData.footer, wechatId: e.target.value}})} />
                         </div>
                     </div>
                 </div>
 
                 <button
-                onClick={handleSavePricingData}
-                className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition-colors shadow-sm"
+                    onClick={handleSavePricingData}
+                    className="w-full py-4 bg-stone-900 dark:bg-white hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 font-bold rounded-2xl transition-transform transform active:scale-[0.98] shadow-xl hover:shadow-2xl text-lg flex items-center justify-center gap-2"
                 >
-                保存所有计费配置
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6"><path fillRule="evenodd" d="M19.916 4.626a.75.75 0 01.208 1.04l-9 13.5a.75.75 0 01-1.154.114l-6-6a.75.75 0 011.06-1.06l5.353 5.353 8.493-12.739a.75.75 0 011.04-.208z" clipRule="evenodd" /></svg>
+                    发布到线上环境
                 </button>
             </section>
           )}

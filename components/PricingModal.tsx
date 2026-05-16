@@ -299,50 +299,35 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                         ))}
                                     </div>
 
-                                    {/* Top Up Table (A Plan) */}
+                                    {/* Top Up Grid (A Plan) */}
                                     {data?.aPlan?.topUpItems && data.aPlan.topUpItems.length > 0 && (
                                     <div className="bg-white dark:bg-stone-800 rounded-2xl p-6 border border-stone-200 dark:border-stone-700 shadow-sm w-full">
-                                        <div className="flex justify-between items-center mb-4">
+                                        <div className="flex justify-between items-center mb-6">
                                             <h3 className="font-bold text-stone-800 dark:text-stone-200 flex items-center gap-2">
                                                 <span className="w-1.5 h-4 bg-amber-500 rounded-full"></span>
                                                 月付积分加油包 
-                                                <span className="text-stone-400 font-normal ml-1 text-xs">(需先开通月付授权码)</span>
+                                                <span className="text-stone-400 font-normal ml-1 text-xs hidden sm:inline">(需先开通月付费授权码)</span>
                                             </h3>
                                             <span className="text-xs text-stone-400">有效期：跟随当前订阅</span>
                                         </div>
-                                        <div className="overflow-x-auto">
-                                            <table className="w-full text-center text-sm">
-                                                <thead className="bg-stone-100 dark:bg-stone-900 text-stone-500 dark:text-stone-400 font-bold uppercase">
-                                                    <tr>
-                                                        <th className="py-3 px-4 rounded-l-lg">充值金额</th>
-                                                        <th className="py-3 px-4">获得积分</th>
-                                                        <th className="py-3 px-4 rounded-r-lg">操作</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody className="divide-y divide-stone-100 dark:divide-stone-700/50">
-                                                    {(data.aPlan.topUpItems || []).map((item, i) => (
-                                                        <tr key={i} className="hover:bg-stone-50 dark:hover:bg-stone-700/30 transition-colors">
-                                                            <td className="py-4 px-4 font-bold text-stone-800 dark:text-stone-200">{item.price}</td>
-                                                            <td className="py-4 px-4">
-                                                                <div className="flex flex-col items-center">
-                                                                    <span className="font-bold text-stone-700 dark:text-stone-300 text-base">{item.credits}</span>
-                                                                    <span className="text-[10px] text-stone-400 bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 rounded-full mt-1">
-                                                                        折合 {calculateUnitCost(item.price, item.credits)}元/分
-                                                                    </span>
-                                                                </div>
-                                                            </td>
-                                                            <td className="py-4 px-4">
-                                                                <button
-                                                                    onClick={() => handleSelectPackage(item, "积分加油包")}
-                                                                    className="px-6 py-2 rounded-lg bg-stone-900 dark:bg-white text-white dark:text-stone-900 font-bold text-xs hover:opacity-90 transition-all shadow-sm"
-                                                                >
-                                                                    充值
-                                                                </button>
-                                                            </td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
+                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                            {(data.aPlan.topUpItems || []).map((item, i) => (
+                                                <div key={i} className="flex flex-col p-4 rounded-xl border border-stone-100 dark:border-stone-700 bg-stone-50 dark:bg-stone-900/50 hover:border-amber-300 dark:hover:border-amber-700 transition-all group">
+                                                    <div className="text-center mb-3 flex-1">
+                                                        <div className="text-xl font-extrabold text-stone-900 dark:text-stone-100">{item.price}</div>
+                                                        <div className="text-sm text-amber-600 dark:text-amber-500 font-bold mb-1">{item.credits}</div>
+                                                        <div className="text-[10px] text-stone-400 bg-white dark:bg-stone-800 rounded-full py-0.5 inline-block px-3">
+                                                            约 {calculateUnitCost(item.price, item.credits)}元/分
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        onClick={() => handleSelectPackage(item, "月付加油包")}
+                                                        className="w-full py-2 rounded-lg bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 text-xs font-bold hover:bg-amber-400 hover:text-white dark:hover:bg-amber-500 hover:border-amber-400 dark:hover:border-amber-500 transition-all shadow-sm"
+                                                    >
+                                                        充值
+                                                    </button>
+                                                </div>
+                                            ))}
                                         </div>
                                     </div>
                                     )}
