@@ -1,11 +1,77 @@
-<div align="center">
+# 像素裂变Max (Vogue AI)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+一个基于 React 19 + TypeScript + Tailwind CSS 构建的一站式 AI 视觉内容创作平台。
 
-  <h1>Built with AI Studio</h2>
+## 核心功能
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+*   **AI 虚拟试穿**: 上传模特与服装，自动生成上身效果。
+*   **AI 姿势重塑**: 保持服装不变，一键更改模特姿势。
+*   **AI 场景更换**: 智能人像抠图与光影融合，生成商业级背景。
+*   **AI 营销分析**: 多维度分析商品图片，生成营销文案。
+*   **AI 视频生成**: 商品视频、人像视频生成及脚本分镜创作。
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## 🛠️ 技术栈
 
-</div>
+*   **Framework**: React 19
+*   **Build Tool**: Vite
+*   **Styling**: Tailwind CSS
+*   **Language**: TypeScript
+
+---
+
+## 🚀 部署指南 (宝塔面板 / aaPanel)
+
+本项目支持标准的静态构建部署。推荐使用宝塔面板的 **Node.js 环境** 进行构建，然后使用 **Nginx** 托管生成的静态文件。
+
+### 第一步：准备环境
+1. 在宝塔面板“软件商店”中安装 **PM2管理器** 或 **Node.js版本管理器**。
+2. 确保安装了 Node.js (推荐 v18 或 v20)。
+
+### 第二步：拉取代码
+1. 登录服务器终端或使用宝塔“文件”功能。
+2. 进入 `www/wwwroot` 目录。
+3. 拉取代码：
+   ```bash
+   git clone https://github.com/您的用户名/仓库名.git
+   cd 仓库名
+   ```
+
+### 第三步：安装依赖与构建 (Build)
+在项目根目录下执行以下命令：
+
+```bash
+# 1. 安装依赖
+npm install
+
+# 2. 执行构建
+npm run build
+```
+
+*构建成功后，项目根目录下会生成一个 `dist` 文件夹。这个文件夹包含了所有编译好的网页文件。*
+
+### 第四步：创建站点
+1. 回到宝塔面板 -> **网站** -> **PHP项目** (或 Web项目/静态项目)。
+2. 点击 **添加站点**。
+3. **域名**: 填写您的域名或服务器IP。
+4. **根目录**: 选择您的项目目录 (例如 `/www/wwwroot/vogue-ai-max`)。
+5. 提交创建。
+
+### 第五步：指向 Dist 目录 (关键)
+1. 点击刚刚创建的站点设置 -> **网站目录**。
+2. 将 **运行目录** 修改为 `/dist`。
+3. 点击保存。
+
+现在，访问您的域名即可看到完整运行的应用！
+
+---
+
+## ⚠️ 常见问题
+
+**Q: 为什么打开是白屏？**
+A: 请检查网站目录是否正确指向了 `dist` 文件夹。
+
+**Q: 在线预览和服务器部署有什么区别？**
+A: 在线预览使用 CDN 实时编译，适合开发；服务器部署使用 `npm run build` 预先打包，加载速度更快，更适合生产环境。
+
+**Q: 如何更新版本？**
+A: 在服务器项目目录下运行 `git pull` 拉取最新代码，然后再次运行 `npm run build` 重新打包即可。
