@@ -43,11 +43,12 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
 
   const handleSaveSystemStatus = async () => {
     try {
-      await fetch("/api/config/system-status", {
+      const res = await fetch("/api/config/system-status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(systemStatus)
       });
+      if (!res.ok) throw new Error("Failed");
       alert(language === 'zh' ? "公告配置已保存" : "System Status saved");
     } catch (e) {
       alert("Failed to save");
@@ -56,11 +57,12 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
 
   const handleSaveScrollingNotice = async () => {
     try {
-      await fetch("/api/config/scrolling-notice", {
+      const res = await fetch("/api/config/scrolling-notice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notice: scrollingNoticeStr })
       });
+      if (!res.ok) throw new Error("Failed");
       alert(language === 'zh' ? "滚动通知已保存" : "Scrolling Notice saved");
     } catch (e) {
       alert("Failed to save");
@@ -69,11 +71,12 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
 
   const handleSavePricingData = async () => {
     try {
-      await fetch("/api/config/pricing", {
+      const res = await fetch("/api/config/pricing", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(pricingData)
       });
+      if (!res.ok) throw new Error("Failed");
       alert(language === 'zh' ? "计费配置已保存" : "Pricing Data saved");
     } catch (e) {
       alert("Failed to save");
@@ -87,11 +90,12 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
       Object.keys(creditCostData).forEach(key => {
         numCarededData[key] = Number(creditCostData[key]);
       });
-      await fetch("/api/config/credit-cost", {
+      const res = await fetch("/api/config/credit-cost", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(numCarededData)
       });
+      if (!res.ok) throw new Error("Failed");
       alert(language === 'zh' ? "消耗配置已保存" : "Credit Costs saved");
     } catch (e) {
       alert("Failed to save");
