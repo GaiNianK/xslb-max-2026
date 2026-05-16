@@ -44,8 +44,10 @@ const PlanCard: React.FC<{
     isBestValue?: boolean;
 }> = ({ item, index, type, title, subTitle, onSelect, isBestValue }) => {
     // Parse numeric values for calculation
-    const priceNum = parseFloat((item.price || '0').replace(/[^\d.]/g, '')) || 0;
-    const creditsNum = parseFloat((item.credits || '0').replace(/[^\d.]/g, '')) || 0;
+    const pStr = String(item.price || (item as any).amount || '0');
+    const cStr = Array.isArray(item.credits) ? item.credits[0] : String(item.credits || '0');
+    const priceNum = parseFloat(pStr.replace(/[^\d.]/g, '')) || 0;
+    const creditsNum = parseFloat(cStr.replace(/[^\d.]/g, '')) || 0;
     
     // Calculations
     // Assumption: 2 credits per standard image
@@ -100,7 +102,7 @@ const PlanCard: React.FC<{
             {/* Price */}
             <div className="mt-2 mb-4 flex items-baseline gap-1">
                 <span className="text-sm font-bold text-stone-900 dark:text-stone-100">¥</span>
-                <span className="text-4xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">{(item.price || "0").replace('元', '')}</span>
+                <span className="text-4xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">{pStr.replace('元', '')}</span>
                 {item.originalPrice && (
                     <span className="ml-2 text-xs text-stone-400 line-through decoration-stone-400 decoration-1">
                         {item.originalPrice}
@@ -124,11 +126,11 @@ const PlanCard: React.FC<{
             <div className="bg-stone-50 dark:bg-stone-900/50 rounded-xl p-3 mb-4 space-y-1.5">
                 <div className="flex justify-between items-center text-xs">
                     <span className="text-stone-500 dark:text-stone-400 font-medium">获得积分</span>
-                    <span className="font-bold text-stone-800 dark:text-stone-200">{item.credits}</span>
+                    <span className="font-bold text-stone-800 dark:text-stone-200">{cStr}</span>
                 </div>
                 <div className="flex justify-between items-center text-xs">
                     <span className="text-stone-500 dark:text-stone-400 font-medium">有效期</span>
-                    <span className="font-bold text-stone-800 dark:text-stone-200">{item.duration}</span>
+                    <span className="font-bold text-stone-800 dark:text-stone-200">{item.duration || (type === "a" ? "1个月" : "永久有效")}</span>
                 </div>
             </div>
 
@@ -177,8 +179,8 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
 
     const handleSelectPackage = (item: Partial<PricingPlanItem>, planName: string) => {
         const pkg = {
-            price: item.price || "0",
-            credits: item.credits || "0",
+            price: item.price || (item as any).amount || "0",
+            credits: Array.isArray(item.credits) ? item.credits[0] : (item.credits || "0"),
             planName: planName,
             duration: item.duration || "长期有效"
         };
@@ -214,9 +216,11 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
     };
 
     // Helper to calculate unit cost
-    const calculateUnitCost = (priceStr: string, creditStr: string) => {
-        const price = parseFloat((priceStr || "0").replace(/[^\d.]/g, ''));
-        const credits = parseFloat((creditStr || "0").replace(/[^\d.]/g, ''));
+    const calculateUnitCost = (priceStr: any, creditStr: any) => {
+        const p = String(priceStr || "0");
+        const c = Array.isArray(creditStr) ? String(creditStr[0]) : String(creditStr || "0");
+        const price = parseFloat(p.replace(/[^\d.]/g, ''));
+        const credits = parseFloat(c.replace(/[^\d.]/g, ''));
         if (!price || !credits) return null;
         return (price / credits).toFixed(3);
     };
@@ -296,6 +300,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                     </div>
 
                                     {/* Top Up Table (A Plan) */}
+                                    {data?.aPlan?.topUpItems && data.aPlan.topUpItems.length > 0 && (
                                     <div className="bg-white dark:bg-stone-800 rounded-2xl p-6 border border-stone-200 dark:border-stone-700 shadow-sm w-full">
                                         <div className="flex justify-between items-center mb-4">
                                             <h3 className="font-bold text-stone-800 dark:text-stone-200 flex items-center gap-2">
@@ -340,6 +345,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                             </table>
                                         </div>
                                     </div>
+                                    )}
                                 </div>
                             )}
 
@@ -435,7 +441,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({ isOpen, onClose, dat
                                 <p className="text-xs text-stone-500 dark:text-stone-400 font-medium mb-1">需支付金额</p>
                                 <div className="flex items-baseline justify-center gap-1">
                                     <span className="text-xl font-bold text-stone-900 dark:text-white">¥</span>
-                                    <span className="text-4xl font-extrabold text-stone-900 dark:text-white tracking-tight">{selectedPkg.price.replace(/[^\d.]/g, '')}</span>
+                                    <span className="text-4xl font-extrabold text-stone-900 dark:text-white tracking-tight">{String(selectedPkg.price).replace(/[^\d.]/g, '')}</span>
                                 </div>
                                 <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 bg-stone-100 dark:bg-stone-700/50 rounded-full text-xs text-stone-600 dark:text-stone-300">
                                     <span>{selectedPkg.planName}</span>

@@ -269,7 +269,7 @@ export const GlobalSidebar: React.FC<GlobalSidebarProps> = ({
               className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-stone-800 to-stone-900 dark:from-stone-100 dark:to-stone-300 hover:from-black hover:to-stone-800 dark:hover:from-white dark:hover:to-stone-200 text-white dark:text-stone-900 py-3 rounded-xl shadow-lg transition-all text-sm font-bold transform hover:scale-[1.02] active:scale-[0.98] group"
             >
                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-yellow-400 dark:text-stone-900 group-hover:rotate-12 transition-transform">
-                  <path fillRule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zM12.75 9a.75.75 0 00-1.5 0v2.25H9a.75.75 0 000 1.5h2.25V15a.75.75 0 001.5 0v-2.25H15a.75.75 0 000-1.5h-2.25V9z" clipRule="evenodd" />
+                  <path fillRule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zM12.75 9a.75.75 0 00-1.5 0v2.25H9a.75.75 0 000 1.5h2.25V15a.75.75 0 001.5 0v-2.25H15a.75.75 0 000-1.5h-2.25V9z" clipRule="evenodd" />
                </svg>
                {language === 'zh' ? '购买套餐' : 'Upgrade Plan'}
             </button>
