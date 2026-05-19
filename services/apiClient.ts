@@ -20,7 +20,9 @@ export const fetchGlobalApiSettings = async () => {
         modelSd: "xslb-sd",
         model2k: "xslb-2k",
         model4k: "xslb-4k",
-        vipSuffix: "-vip",
+        vipSuffixSd: "-vip",
+        vipSuffix2k: "-vip",
+        vipSuffix4k: "-vip",
         modelVideo: "gemini-3-flash-preview"
     };
     return cachedApiSettings;
@@ -385,15 +387,28 @@ export async function generateWithCustomApi(prompt: string, images: string[], qu
 
     let rootUrl = baseUrl.replace(/\/+$/, '').replace(/\/chat\/completions$/, '').replace(/\/v1$/, '').replace(/\/v1beta$/, '');
 
+    let modelId = '';
+    if (quality === 'uhd') {
+        modelId = globalApiConfig.model4k;
+        if (isVip && !modelOverride) modelId += (globalApiConfig.vipSuffix4k || '');
+    } else if (quality === 'hd') {
+        modelId = globalApiConfig.model2k;
+        if (isVip && !modelOverride) modelId += (globalApiConfig.vipSuffix2k || '');
+    } else {
+        modelId = globalApiConfig.modelSd;
+        if (isVip && !modelOverride) modelId += (globalApiConfig.vipSuffixSd || '');
+    }
+    
+    if (modelOverride) {
+        modelId = modelOverride;
+    }
+
     // HD / UHD / VIP -> Use Gemini Protocol
     if (quality === 'hd' || quality === 'uhd' || isVip) {
-        let modelId = modelOverride || (quality === 'uhd' ? globalApiConfig.model4k : globalApiConfig.model2k);
-        if (isVip && !modelOverride) modelId += globalApiConfig.vipSuffix;
-        
         return await callGeminiProtocol(rootUrl, apiKey, modelId, prompt, processedImages, aspectRatio, signal, quality);
     } else {
         // Standard Quality -> Use OpenAI Protocol
-        return await callOpenAiProtocol(rootUrl, apiKey, modelOverride || globalApiConfig.modelSd, prompt, processedImages, aspectRatio, signal);
+        return await callOpenAiProtocol(rootUrl, apiKey, modelId, prompt, processedImages, aspectRatio, signal);
     }
 }
 

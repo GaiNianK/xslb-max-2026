@@ -26,8 +26,11 @@ interface PricingContextType {
 
 const defaultPrices: PricingMap = {
     'xslb-sd': CREDIT_COSTS.IMAGE_SD,
+    'vipCostSd': CREDIT_COSTS.IMAGE_SD,
     'xslb-2k': CREDIT_COSTS.IMAGE_HD, // HD Cost (6)
+    'vipCost2k': 7,
     'xslb-4k': CREDIT_COSTS.IMAGE_UHD, // UHD Cost (6)
+    'vipCost4k': 7,
 };
 
 const PricingContext = createContext<PricingContextType>({
@@ -192,8 +195,10 @@ export const PricingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const getCost = useCallback((type: 'image' | 'video', quality: 'standard' | 'hd' | 'uhd', isVip?: boolean) => {
         if (type === 'image') {
             // VIP Override for High Quality Images
-            if (isVip && (quality === 'hd' || quality === 'uhd')) {
-                return 7;
+            if (isVip) {
+                if (quality === 'uhd') return prices['vipCost4k'] || prices['xslb-4k'] || 7;
+                if (quality === 'hd') return prices['vipCost2k'] || prices['xslb-2k'] || 7;
+                return prices['vipCostSd'] || prices['xslb-sd'] || 1;
             }
             if (quality === 'uhd') return prices['xslb-4k'] || 6;
             return quality === 'hd' ? prices['xslb-2k'] : prices['xslb-sd'];

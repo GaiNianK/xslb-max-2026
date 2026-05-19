@@ -24,11 +24,13 @@ export async function onRequest({ request, env }) {
         modelSd: "xslb-sd",
         model2k: "xslb-2k",
         model4k: "xslb-4k",
-        vipSuffix: "-vip",
+        vipSuffixSd: "-vip",
+        vipSuffix2k: "-vip",
+        vipSuffix4k: "-vip",
         modelVideo: "gemini-3-flash-preview"
     };
     
-    return new Response(JSON.stringify(data || defaultData), {
+    return new Response(JSON.stringify({ ...defaultData, ...(data || {}) }), {
       headers: { "Content-Type": "application/json" }
     });
   }
