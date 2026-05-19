@@ -165,20 +165,28 @@ export const PromptCopilot: React.FC<PromptCopilotProps> = ({ language, currentP
           }
       }
 
-      const resp = await fetch(endpoint, {
+      const resp = await fetch('/api/proxy', {
           method: 'POST',
-          headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${apiKey}`
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-              model: 'gemini-2.5-flash',
-              messages: apiMessages,
-              stream: true
+              targetUrl: endpoint,
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${apiKey}`
+              },
+              body: {
+                  model: 'gemini-2.5-flash',
+                  messages: apiMessages,
+                  stream: true
+              }
           })
       });
 
-      if (!resp.ok) throw new Error(`Custom API Error: ${resp.status}`);
+      if (!resp.ok) {
+          const errText = await resp.text();
+          throw new Error(`Copilot API Error: ${resp.status} ${errText.slice(0, 100)}`);
+      }
 
       const reader = resp.body?.getReader();
       const decoder = new TextDecoder();

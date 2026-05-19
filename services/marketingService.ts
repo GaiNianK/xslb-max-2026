@@ -71,29 +71,43 @@ export const analyzeProductMedia = async (
 
   const customModelId = analyst === 'A' ? 'xslb-fx2.5' : 'xslb-fx3.0';
 
-  const resp = await fetch(endpoint, {
+  const resp = await fetch('/api/proxy', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-          model: customModelId,
-          messages: [
-              {
-                  role: "user",
-                  content: [
-                      { type: "text", text: prompt },
-                      { type: "image_url", image_url: { url: processedImage } }
-                  ]
-              }
-          ],
-          stream: false,
-          max_tokens: 4096,
-          tools: [{ googleSearch: {} }] 
+          targetUrl: endpoint,
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+          body: {
+              model: customModelId,
+              messages: [
+                  {
+                      role: "user",
+                      content: [
+                          { type: "text", text: prompt },
+                          { type: "image_url", image_url: { url: processedImage } }
+                      ]
+                  }
+              ],
+              stream: false,
+              max_tokens: 4096,
+              tools: [{ googleSearch: {} }] 
+          }
       }),
       signal
   });
 
-  if (!resp.ok) throw new Error(`Marketing API Error: ${resp.status}`);
-  const data = await resp.json();
-  const text = data.choices?.[0]?.message?.content || "{}";
-  return cleanAndParseJSON(text);
+  if (!resp.ok) {
+        const errorText = await resp.text();
+        throw new Error(`Marketing API Error: ${resp.status} ${errorText}`);
+  }
+  const clonedForError = resp.clone();
+  try {
+      const data = await resp.json();
+      const text = data.choices?.[0]?.message?.content || "{}";
+      return cleanAndParseJSON(text);
+  } catch (err) {
+      console.error("SyntaxError or JSON Parse error:", err, await clonedForError.text());
+      throw err;
+  }
 };

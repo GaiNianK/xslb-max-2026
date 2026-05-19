@@ -92,9 +92,8 @@ export async function ensureBase64(url: string): Promise<string> {
  */
 async function processImageForApi(url: string): Promise<string> {
     const base64 = await ensureBase64(url);
-    // Resize to max 1536px, JPEG 0.85 for compression
-    // This maintains good quality while significantly reducing payload size
-    return await resizeBase64(base64, 1536, 0.85);
+    // Resize to max 1536px, JPEG 0.90 for compression
+    return await resizeBase64(base64, 1536, 0.90);
 }
 
 export const delay = (ms: number, signal?: AbortSignal) => new Promise((resolve, reject) => {
@@ -145,6 +144,34 @@ export function cleanAndParseJSON(text: string): any {
     }
 }
 
+async function fetchWithRetry(url: string, options: RequestInit, numRetries = 3): Promise<Response> {
+    for (let i = 0; i < numRetries; i++) {
+        try {
+            const resp = await fetch(url, options);
+            if ([502, 503, 504].includes(resp.status)) {
+                if (i < numRetries - 1) {
+                    console.warn(`Upstream error ${resp.status}, retrying ${i + 1}/${numRetries}...`);
+                    await delay(2000 * (i + 1), options.signal as AbortSignal | undefined);
+                    continue;
+                }
+            }
+            return resp;
+        } catch (e) {
+            // Only retry network errors, not aborts
+            if (e instanceof DOMException && e.name === 'AbortError') {
+                throw e;
+            }
+            if (i < numRetries - 1) {
+                console.warn(`Fetch error, retrying ${i + 1}/${numRetries}...`, e);
+                await delay(2000 * (i + 1), options.signal as AbortSignal | undefined);
+                continue;
+            }
+            throw e;
+        }
+    }
+    throw new Error('Unreachable code in fetchWithRetry');
+}
+
 async function callOpenAiProtocol(rootUrl: string, apiKey: string, model: string, prompt: string, images: string[], aspectRatio?: string, signal?: AbortSignal, extraBody?: any): Promise<string> {
     const endpoint = `${rootUrl}/v1/chat/completions`;
     
@@ -174,12 +201,17 @@ async function callOpenAiProtocol(rootUrl: string, apiKey: string, model: string
         body.imageConfig.aspectRatio = aspectRatio;
     }
 
-    const resp = await fetch(endpoint, {
+    const resp = await fetchWithRetry('/api/proxy', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-        body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            targetUrl: endpoint,
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+            body: body
+        }),
         signal
-    });
+    }, 4);
 
     const responseText = await resp.text();
     if (!resp.ok) throw new Error(`API Error (${resp.status}): ${responseText.slice(0, 100)}`);
@@ -268,22 +300,31 @@ async function callGeminiProtocol(
         safetySettings
     };
 
-    const resp = await fetch(endpoint, {
+    const resp = await fetchWithRetry('/api/proxy', {
         method: 'POST',
-        headers: { 
-            'Content-Type': 'application/json', 
-            'Authorization': `Bearer ${apiKey}` 
-        },
-        body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            targetUrl: endpoint,
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+            body: body
+        }),
         signal
-    });
+    }, 4);
 
     if (!resp.ok) {
         const errorText = await resp.text();
         throw new Error(`Gemini Protocol Error (${resp.status}): ${errorText.slice(0, 200)}`);
     }
 
-    const data = await resp.json();
+    const clonedForError = resp.clone();
+    let data;
+    try {
+        data = await resp.json();
+    } catch (err) {
+        console.error("SyntaxError or JSON Parse error:", err, await clonedForError.text());
+        throw err;
+    }
     console.log("[Gemini Protocol Raw Response]:", data); // Debugging
 
     const candidate = data.candidates?.[0];
@@ -371,16 +412,21 @@ export async function generateVideoWithCustomApi(prompt: string, image: string, 
     let endpoint = baseUrl.replace(/\/+$/, '');
     if (!endpoint.includes('/chat/completions')) endpoint += endpoint.endsWith('/v1') ? '/chat/completions' : '/v1/chat/completions';
 
-    const resp = await fetch(endpoint, {
+    const resp = await fetchWithRetry('/api/proxy', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-        body: JSON.stringify({ 
-            model, 
-            messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: processedImage } }] }], 
-            stream: true 
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            targetUrl: endpoint,
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+            body: { 
+                model, 
+                messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: processedImage } }] }], 
+                stream: true 
+            }
         }),
         signal
-    });
+    }, 4);
 
     if (!resp.ok) {
         const errText = await resp.text();
@@ -457,14 +503,26 @@ export async function generateTextWithCustomApi(prompt: string, images: string[]
     if (!endpoint.includes('/chat/completions')) endpoint += endpoint.endsWith('/v1') ? '/chat/completions' : '/v1/chat/completions';
 
     const content = [{ type: "text", text: prompt }, ...processedImages.map(img => ({ type: "image_url", image_url: { url: img } }))];
-    const resp = await fetch(endpoint, {
+    const resp = await fetchWithRetry('/api/proxy', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-        body: JSON.stringify({ model: globalApiConfig.modelVideo, messages: [{ role: "user", content }], stream: false }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            targetUrl: endpoint,
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+            body: { model: globalApiConfig.modelVideo, messages: [{ role: "user", content }], stream: false }
+        }),
         signal
-    });
+    }, 4);
     if (!resp.ok) throw new Error(`Custom API Error (${resp.status})`);
-    const data = await resp.json();
+    const clonedForError = resp.clone();
+    let data;
+    try {
+        data = await resp.json();
+    } catch (err) {
+        console.error("SyntaxError or JSON Parse error:", err, await clonedForError.text());
+        throw err;
+    }
     return data.choices?.[0]?.message?.content || "";
 }
 

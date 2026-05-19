@@ -34,11 +34,23 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
         fetch("/api/config/api-settings")
       ]);
 
-      if (statusRes.ok) setSystemStatus(await statusRes.json());
+      if (statusRes.ok) {
+        const text = await statusRes.text();
+        try { setSystemStatus(text && text !== 'undefined' ? JSON.parse(text) : {}); } catch(e) {}
+      }
       if (noticeRes.ok) setScrollingNoticeStr(await noticeRes.text());
-      if (pricingRes.ok) setPricingData(await pricingRes.json());
-      if (costRes.ok) setCreditCostData(await costRes.json());
-      if (apiRes.ok) setApiSettings(await apiRes.json());
+      if (pricingRes.ok) {
+        const text = await pricingRes.text();
+        try { setPricingData(text && text !== 'undefined' ? JSON.parse(text) : {}); } catch(e) {}
+      }
+      if (costRes.ok) {
+        const text = await costRes.text();
+        try { setCreditCostData(text && text !== 'undefined' ? JSON.parse(text) : {}); } catch(e) {}
+      }
+      if (apiRes.ok) {
+        const text = await apiRes.text();
+        try { setApiSettings(text && text !== 'undefined' ? JSON.parse(text) : {}); } catch(e) {}
+      }
     } catch (e) {
       console.error(e);
     }

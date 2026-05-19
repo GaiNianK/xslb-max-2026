@@ -350,66 +350,7 @@ export const PoseChangeSidebar: React.FC<PoseChangeSidebarProps> = (props) => {
                     </div>
                 </div>
                 
-                {/* 5. Fixed Poses Accordion */}
-                <div className="space-y-2 mt-4">
-                    <div className="flex items-center justify-between">
-                        <Divider label={t.fixedPosesSection} className="flex-1" />
-                        {selectedFixedPoses.length > 0 && (
-                            <button onClick={props.onResetFixedPoses} className="ml-2 text-[9px] text-red-500 hover:underline">
-                                Reset ({selectedFixedPoses.length})
-                            </button>
-                        )}
-                    </div>
-                    
-                    {/* Accordions... (Selfie, Daily, Ecom) */}
-                    <div className="border border-stone-200 dark:border-stone-700 rounded-lg overflow-hidden bg-stone-50/50 dark:bg-stone-800/30">
-                        <button 
-                            className="w-full px-3 py-2 text-left text-xs font-bold flex justify-between items-center hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
-                            onClick={() => setOpenSection(openSection === 'selfie' ? null : 'selfie')}
-                        >
-                            {t.selfiePosesTitle}
-                            <svg className={`w-3 h-3 transform transition-transform ${openSection === 'selfie' ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                        </button>
-                        {openSection === 'selfie' && (
-                            <div className="p-2 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900">
-                                {renderPoseGrid(FIXED_POSES_SELFIE, selfiePage)}
-                                {renderPagination(selfiePage, setSelfiePage, FIXED_POSES_SELFIE.length)}
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="border border-stone-200 dark:border-stone-700 rounded-lg overflow-hidden bg-stone-50/50 dark:bg-stone-800/30">
-                        <button 
-                            className="w-full px-3 py-2 text-left text-xs font-bold flex justify-between items-center hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
-                            onClick={() => setOpenSection(openSection === 'daily' ? null : 'daily')}
-                        >
-                            {t.dailyPosesTitle}
-                            <svg className={`w-3 h-3 transform transition-transform ${openSection === 'daily' ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                        </button>
-                        {openSection === 'daily' && (
-                            <div className="p-2 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900">
-                                {renderPoseGrid(FIXED_POSES_DAILY, dailyPage)}
-                                {renderPagination(dailyPage, setDailyPage, FIXED_POSES_DAILY.length)}
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="border border-stone-200 dark:border-stone-700 rounded-lg overflow-hidden bg-stone-50/50 dark:bg-stone-800/30">
-                        <button 
-                            className="w-full px-3 py-2 text-left text-xs font-bold flex justify-between items-center hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
-                            onClick={() => setOpenSection(openSection === 'ecom' ? null : 'ecom')}
-                        >
-                            {t.ecomPosesTitle}
-                            <svg className={`w-3 h-3 transform transition-transform ${openSection === 'ecom' ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                        </button>
-                        {openSection === 'ecom' && (
-                            <div className="p-2 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900">
-                                {renderPoseGrid(FIXED_POSES_ECOM, ecomPage)}
-                                {renderPagination(ecomPage, setEcomPage, FIXED_POSES_ECOM.length)}
-                            </div>
-                        )}
-                    </div>
-                </div>
+                {/* 5. Fixed Poses Accordion - Removed as per request */}
             </div>
 
             {/* 6. Custom Prompt */}

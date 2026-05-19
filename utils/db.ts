@@ -6,9 +6,14 @@ const STORE_NAME = 'history';
 const FACES_STORE = 'faces';
 const POSES_STORE = 'poses';
 const POSE_CATEGORIES_STORE = 'pose_categories'; // New store
-const DB_VERSION = 5; // Bump version for timestamp index
+const DRAFTS_STORE = 'drafts'; // New store
+const DB_VERSION = 8; // Bump version for drafts store
 
-export const initDB = (): Promise<void> => {
+export const initDB = async (): Promise<void> => {
+  await getDB();
+};
+
+const getDB = (): Promise<IDBDatabase> => {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
 
@@ -18,7 +23,7 @@ export const initDB = (): Promise<void> => {
     };
 
     request.onsuccess = () => {
-      resolve();
+      resolve(request.result);
     };
 
     request.onupgradeneeded = (event) => {
@@ -46,15 +51,10 @@ export const initDB = (): Promise<void> => {
       if (!db.objectStoreNames.contains(POSE_CATEGORIES_STORE)) {
         db.createObjectStore(POSE_CATEGORIES_STORE, { keyPath: 'id' });
       }
+      if (!db.objectStoreNames.contains(DRAFTS_STORE)) {
+        db.createObjectStore(DRAFTS_STORE, { keyPath: 'id' });
+      }
     };
-  });
-};
-
-const getDB = (): Promise<IDBDatabase> => {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve(request.result);
   });
 };
 
@@ -483,5 +483,116 @@ export const deletePoseCategory = async (id: string): Promise<void> => {
     } catch (e) {
         console.error("Failed to delete category", e);
         throw e;
+    }
+};
+
+// --- Drafts DB API ---
+
+export const saveDraftToDB = async (id: string, data: any): Promise<void> => {
+    try {
+        const db = await getDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction([DRAFTS_STORE], 'readwrite');
+            tx.objectStore(DRAFTS_STORE).put({ id, data });
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    } catch (e) {
+        console.error("Failed to save draft to DB", e);
+    }
+};
+
+export const loadAllDraftsFromDB = async (): Promise<Record<string, any>> => {
+    try {
+        const db = await getDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction([DRAFTS_STORE], 'readonly');
+            const req = tx.objectStore(DRAFTS_STORE).getAll();
+            req.onsuccess = () => {
+                const results = req.result || [];
+                const record: Record<string, any> = {};
+                for (const r of results) {
+                    record[r.id] = r.data;
+                }
+                resolve(record);
+            };
+            req.onerror = () => reject(req.error);
+        });
+    } catch(e) {
+        console.error("Failed to load drafts from DB", e);
+        return {};
+    }
+};
+
+// --- Database Quota / Usage DB API ---
+
+export const getDatabaseUsage = async (): Promise<{ totalBytes: number, formatBytes: string, stores: Record<string, number> }> => {
+  try {
+     const db = await getDB();
+     const storeNames = Array.from(db.objectStoreNames);
+     const storesSize: Record<string, number> = {};
+     let totalBytes = 0;
+     
+     for (const storeName of storeNames) {
+        let size = 0;
+        const tx = db.transaction(storeName, 'readonly');
+        const store = tx.objectStore(storeName);
+        const req = store.getAll();
+        
+        await new Promise<void>((resolve, reject) => {
+            req.onsuccess = () => {
+                const items = req.result;
+                const jsonString = JSON.stringify(items);
+                // Rough estimation of UTF-16 string size in bytes
+                size = jsonString.length * 2;
+                resolve();
+            }
+            req.onerror = () => reject(req.error);
+        });
+        
+        storesSize[storeName] = size;
+        totalBytes += size;
+     }
+
+     const formatBytes = (bytes: number) => {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const dm = 2;
+        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+     };
+
+     if (navigator.storage && navigator.storage.estimate) {
+         try {
+             const quota = await navigator.storage.estimate();
+             if (quota.usage) {
+                 totalBytes = quota.usage;
+             }
+         } catch(e) {
+             console.warn("Storage API estimation failed", e);
+         }
+     }
+
+     return { totalBytes, formatBytes: formatBytes(totalBytes), stores: storesSize };
+
+  } catch(e) {
+      console.error('Failed to get database usage', e);
+      return { totalBytes: 0, formatBytes: '0 B', stores: {} };
+  }
+};
+
+export const clearDatabaseStore = async (storeName: string): Promise<void> => {
+    try {
+        const db = await getDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(storeName, 'readwrite');
+            const store = tx.objectStore(storeName);
+            store.clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    } catch(e) {
+        console.error(`Failed to clear database store: ${storeName}`, e);
     }
 };

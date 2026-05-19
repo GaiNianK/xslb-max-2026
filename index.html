@@ -11,6 +11,40 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" rel="stylesheet">
     
+    <!-- Global Patch for JSON.parse("undefined") error -->
+    <script>
+      (function() {
+        const originalJsonParse = JSON.parse;
+        JSON.parse = function (text, reviver) {
+          if (text === undefined || text === 'undefined') {
+            return undefined;
+          }
+          if (text === null || typeof text === 'string' && text.trim() === '') {
+            return null;
+          }
+          
+          try {
+            return originalJsonParse.call(this, text, reviver);
+          } catch (e) {
+            console.error('[JSON.parse Error Intercepted] Failed to parse:', text, 'Error:', e);
+            throw e;
+          }
+        };
+        const originalResJson = Response.prototype.json;
+        Response.prototype.json = async function () {
+          const text = await this.clone().text();
+          if (text === undefined || text.trim() === 'undefined') return undefined;
+          try {
+            const result = await originalResJson.call(this);
+            return result;
+          } catch(e) {
+             console.error('[res.json Error Intercepted] Failed to parse:', text, 'Error:', e);
+             throw e;
+          }
+        };
+      })();
+    </script>
+    
     <!-- Crypto Polyfill for HTTP Contexts (Fix for randomUUID crash) -->
     <script>
       // Ensure crypto object exists
@@ -31,7 +65,7 @@
       try {
         const originalFetch = window.fetch;
         Object.defineProperty(window, 'fetch', {
-          get: function() { return originalFetch; },
+          get: function() { return originalFetch.bind(window); },
           set: function(val) { console.warn('Ignored override of window.fetch', val); },
           configurable: true,
           enumerable: true
@@ -41,7 +75,7 @@
         try {
           const originalFetch = Window.prototype.fetch;
           Object.defineProperty(Window.prototype, 'fetch', {
-            get: function() { return originalFetch; },
+            get: function() { return originalFetch.bind(window); },
             set: function(val) { console.warn('Ignored override of Window.prototype.fetch'); },
             configurable: true,
             enumerable: true

@@ -25,7 +25,11 @@ export const DownloadButton: React.FC<DownloadButtonProps> = ({ images, prefix =
         // Single Image: Download directly via Fetch -> Blob to force download behavior
         if (images.length === 1) {
             try {
-                const response = await fetch(images[0]);
+                const response = await fetch('/api/proxy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ targetUrl: images[0], method: 'GET' })
+                });
                 if (!response.ok) throw new Error("Network response was not ok");
                 const blob = await response.blob();
                 triggerDownload(blob, `${prefix}-${Date.now()}.png`);
@@ -45,7 +49,11 @@ export const DownloadButton: React.FC<DownloadButtonProps> = ({ images, prefix =
             
             await Promise.all(images.map(async (url, i) => {
                 try {
-                    const response = await fetch(url);
+                    const response = await fetch('/api/proxy', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ targetUrl: url, method: 'GET' })
+                    });
                     const blob = await response.blob();
                     folder?.file(`${prefix}-${i + 1}.png`, blob);
                 } catch (e) {
