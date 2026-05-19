@@ -363,6 +363,12 @@ async function callGeminiProtocol(
     if (candidate.finishReason === 'RECITATION') {
         throw new Error("Generation blocked by recitation check.");
     }
+    if (candidate.finishReason === 'OTHER' || candidate.finishReason === 'IMAGE_OTHER') {
+        throw new Error("Generation blocked by content safeguards or returned an empty response. Please try modifying your prompt or input image.");
+    }
+    if (candidate.finishReason === 'BLOCKLIST') {
+        throw new Error("Generation blocked due to restricted content.");
+    }
     
     // Handle Text-Only Responses (Refusals)
     const textPart = contentParts.find((p: any) => p.text)?.text;
@@ -370,7 +376,7 @@ async function callGeminiProtocol(
         throw new Error(`API Refusal: ${textPart.slice(0, 200)}`);
     }
 
-    throw new Error(`No valid image data found in response. FinishReason: ${candidate.finishReason}`);
+    throw new Error(`No valid image data found in response. Finish reason: ${candidate.finishReason}`);
 }
 
 export async function generateWithCustomApi(prompt: string, images: string[], quality: ImageQuality = 'standard', signal?: AbortSignal, modelOverride?: string, aspectRatio?: string, isVip?: boolean): Promise<string> {

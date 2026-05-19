@@ -94,6 +94,7 @@ export const generateTryOn = async (
     const images = [personImage, ...garmentImages];
     if (maskImage) images.push(maskImage);
 
+    let lastError: any = null;
     try {
         const promises = Array(count).fill(null).map(async (_, index) => {
             if (index > 0) await delay(index * BATCH_STAGGER_DELAY, signal);
@@ -113,12 +114,31 @@ export const generateTryOn = async (
                 inputStructure
             );
 
-            const result = await runGeminiImageGen(specificPrompt, images, quality, signal, undefined, aspectRatio, isVip);
-            if (onImageGenerated) onImageGenerated(result);
-            return result;
+            try {
+                const result = await runGeminiImageGen(specificPrompt, images, quality, signal, undefined, aspectRatio, isVip);
+                if (onImageGenerated) onImageGenerated(result);
+                return result;
+            } catch (e: any) {
+                if (e && e.name === 'AbortError') throw e;
+                if (e && e.message && e.message.includes('aborted')) throw e;
+                lastError = e;
+                return null;
+            }
         });
-        return await Promise.all(promises);
-    } catch (e) {
+
+        const results = await Promise.all(promises);
+        const validResults = results.filter((res): res is string => res !== null);
+        if (validResults.length === 0) {
+            if (lastError) throw lastError;
+            throw new Error("No images were generated.");
+        }
+        return validResults;
+    } catch (e: any) {
+        if (e && e.name === 'AbortError') throw e;
+        if (e && e.message && e.message.includes('aborted')) {
+            const abortErr = new DOMException('Cancelled', 'AbortError');
+            throw abortErr;
+        }
         console.error("Try-on generation failed", e);
         throw e;
     }
@@ -140,6 +160,7 @@ export const generatePoseChange = async (
     if (poseRefImage) images.push(poseRefImage);
     if (faceRefImage) images.push(faceRefImage);
 
+    let lastError: any = null;
     try {
         const promises = Array(count).fill(null).map(async (_, index) => {
             if (index > 0) await delay(index * BATCH_STAGGER_DELAY, signal);
@@ -156,12 +177,31 @@ export const generatePoseChange = async (
                 !!faceRefImage
             );
 
-            const result = await runGeminiImageGen(prompt, images, quality, signal, undefined, undefined, isVip);
-            if (onImageGenerated) onImageGenerated(result);
-            return result;
+            try {
+                const result = await runGeminiImageGen(prompt, images, quality, signal, undefined, undefined, isVip);
+                if (onImageGenerated) onImageGenerated(result);
+                return result;
+            } catch (e: any) {
+                if (e && e.name === 'AbortError') throw e;
+                if (e && e.message && e.message.includes('aborted')) throw e;
+                lastError = e;
+                return null;
+            }
         });
-        return await Promise.all(promises);
-    } catch (e) {
+
+        const results = await Promise.all(promises);
+        const validResults = results.filter((res): res is string => res !== null);
+        if (validResults.length === 0) {
+            if (lastError) throw lastError;
+            throw new Error("No images were generated.");
+        }
+        return validResults;
+    } catch (e: any) {
+        if (e && e.name === 'AbortError') throw e;
+        if (e && e.message && e.message.includes('aborted')) {
+            const abortErr = new DOMException('Cancelled', 'AbortError');
+            throw abortErr;
+        }
         console.error("Pose change failed", e);
         throw e;
     }
@@ -186,15 +226,36 @@ export const generateBackgroundChange = async (
 
     const prompt = constructBackgroundChangePrompt(bgPrompt, lighting, quality);
 
+    let lastError: any = null;
     try {
         const promises = Array(count).fill(null).map(async (_, index) => {
             if (index > 0) await delay(index * BATCH_STAGGER_DELAY, signal);
-            const result = await runGeminiImageGen(prompt, images, quality, signal, undefined, undefined, isVip);
-            if (onImageGenerated) onImageGenerated(result);
-            return result;
+            
+            try {
+                const result = await runGeminiImageGen(prompt, images, quality, signal, undefined, undefined, isVip);
+                if (onImageGenerated) onImageGenerated(result);
+                return result;
+            } catch (e: any) {
+                if (e && e.name === 'AbortError') throw e;
+                if (e && e.message && e.message.includes('aborted')) throw e;
+                lastError = e;
+                return null;
+            }
         });
-        return await Promise.all(promises);
-    } catch (e) {
+
+        const results = await Promise.all(promises);
+        const validResults = results.filter((res): res is string => res !== null);
+        if (validResults.length === 0) {
+            if (lastError) throw lastError;
+            throw new Error("No images were generated.");
+        }
+        return validResults;
+    } catch (e: any) {
+        if (e && e.name === 'AbortError') throw e;
+        if (e && e.message && e.message.includes('aborted')) {
+            const abortErr = new DOMException('Cancelled', 'AbortError');
+            throw abortErr;
+        }
         console.error("Background change failed", e);
         throw e;
     }
@@ -252,6 +313,7 @@ export const generateAIModelImage = async (
 
         } else {
             // === STANDARD MODE: PARALLEL GENERATION ===
+            let lastError: any = null;
             const promises = Array(count).fill(null).map(async (_, index) => {
                 if (index > 0) await delay(index * BATCH_STAGGER_DELAY, signal);
                 
@@ -271,13 +333,31 @@ export const generateAIModelImage = async (
                     !!poseRefImage 
                 );
 
-                const result = await runGeminiImageGen(prompt, images, quality, signal, undefined, params.aspectRatio, isVip);
-                if (onImageGenerated) onImageGenerated(result);
-                return result;
+                try {
+                    const result = await runGeminiImageGen(prompt, images, quality, signal, undefined, params.aspectRatio, isVip);
+                    if (onImageGenerated) onImageGenerated(result);
+                    return result;
+                } catch (e: any) {
+                    if (e && e.name === 'AbortError') throw e;
+                    if (e && e.message && e.message.includes('aborted')) throw e;
+                    lastError = e;
+                    return null;
+                }
             });
-            return await Promise.all(promises);
+            const results = await Promise.all(promises);
+            const validResults = results.filter((res): res is string => res !== null);
+            if (validResults.length === 0) {
+                if (lastError) throw lastError;
+                throw new Error("No images were generated.");
+            }
+            return validResults;
         }
-    } catch (e) {
+    } catch (e: any) {
+        if (e && e.name === 'AbortError') throw e;
+        if (e && e.message && e.message.includes('aborted')) {
+            const abortErr = new DOMException('Cancelled', 'AbortError');
+            throw abortErr;
+        }
         console.error("AI Model generation failed", e);
         throw e;
     }
@@ -299,15 +379,34 @@ export const generateMaterialTransfer = async (
 
     const prompt = constructMaterialTransferPrompt(scale, quality);
 
+    let lastError: any = null;
     try {
         const promises = Array(count).fill(null).map(async (_, index) => {
             if (index > 0) await delay(index * BATCH_STAGGER_DELAY, signal);
-            const result = await runGeminiImageGen(prompt, images, quality, signal, undefined, undefined, isVip);
-            if (onImageGenerated) onImageGenerated(result);
-            return result;
+            try {
+                const result = await runGeminiImageGen(prompt, images, quality, signal, undefined, undefined, isVip);
+                if (onImageGenerated) onImageGenerated(result);
+                return result;
+            } catch (e: any) {
+                if (e && e.name === 'AbortError') throw e;
+                if (e && e.message && e.message.includes('aborted')) throw e;
+                lastError = e;
+                return null;
+            }
         });
-        return await Promise.all(promises);
-    } catch (e) {
+        const results = await Promise.all(promises);
+        const validResults = results.filter((res): res is string => res !== null);
+        if (validResults.length === 0) {
+            if (lastError) throw lastError;
+            throw new Error("No images were generated.");
+        }
+        return validResults;
+    } catch (e: any) {
+        if (e && e.name === 'AbortError') throw e;
+        if (e && e.message && e.message.includes('aborted')) {
+            const abortErr = new DOMException('Cancelled', 'AbortError');
+            throw abortErr;
+        }
         console.error("Material transfer failed", e);
         throw e;
     }
@@ -330,17 +429,35 @@ export const generateImageEdit = async (
 
     const fullPrompt = constructImageEditPrompt(prompt, !!maskImage, referenceImages.length > 0);
 
+    let lastError: any = null;
     try {
         const promises = Array(count).fill(null).map(async (_, index) => {
             if (index > 0) await delay(index * BATCH_STAGGER_DELAY, signal);
-            const result = await runGeminiImageGen(fullPrompt, images, quality, signal, undefined, undefined, isVip);
-            if (onImageGenerated) onImageGenerated(result);
-            return result;
+            try {
+                const result = await runGeminiImageGen(fullPrompt, images, quality, signal, undefined, undefined, isVip);
+                if (onImageGenerated) onImageGenerated(result);
+                return result;
+            } catch (e: any) {
+                if (e && e.name === 'AbortError') throw e;
+                if (e && e.message && e.message.includes('aborted')) throw e;
+                lastError = e;
+                return null;
+            }
         });
         const results = await Promise.all(promises);
+        const validResults = results.filter((res): res is string => res !== null);
+        if (validResults.length === 0) {
+            if (lastError) throw lastError;
+            throw new Error("No images were generated.");
+        }
         // Remove duplicate URLs to prevent displaying same image multiple times
-        return [...new Set(results)];
-    } catch (e) {
+        return [...new Set(validResults)];
+    } catch (e: any) {
+        if (e && e.name === 'AbortError') throw e;
+        if (e && e.message && e.message.includes('aborted')) {
+            const abortErr = new DOMException('Cancelled', 'AbortError');
+            throw abortErr;
+        }
         throw e;
     }
 };
@@ -375,15 +492,34 @@ export const generateProductReshoot = async (
     onImageGenerated?: (url: string) => void
 ): Promise<string[]> => {
     const prompt = constructProductReshootPrompt(params);
+    let lastError: any = null;
     try {
         const promises = Array(count).fill(null).map(async (_, index) => {
             if (index > 0) await delay(index * BATCH_STAGGER_DELAY, signal);
-            const result = await runGeminiImageGen(prompt, [image], quality, signal, undefined, undefined, isVip);
-            if (onImageGenerated) onImageGenerated(result);
-            return result;
+            try {
+                const result = await runGeminiImageGen(prompt, [image], quality, signal, undefined, undefined, isVip);
+                if (onImageGenerated) onImageGenerated(result);
+                return result;
+            } catch (e: any) {
+                if (e && e.name === 'AbortError') throw e;
+                if (e && e.message && e.message.includes('aborted')) throw e;
+                lastError = e;
+                return null;
+            }
         });
-        return await Promise.all(promises);
-    } catch (e) {
+        const results = await Promise.all(promises);
+        const validResults = results.filter((res): res is string => res !== null);
+        if (validResults.length === 0) {
+            if (lastError) throw lastError;
+            throw new Error("No images were generated.");
+        }
+        return validResults;
+    } catch (e: any) {
+        if (e && e.name === 'AbortError') throw e;
+        if (e && e.message && e.message.includes('aborted')) {
+            const abortErr = new DOMException('Cancelled', 'AbortError');
+            throw abortErr;
+        }
         throw e;
     }
 };
@@ -399,15 +535,34 @@ export const generateProductPoster = async (
     onImageGenerated?: (url: string) => void
 ): Promise<string[]> => {
     const prompt = constructProductPosterPrompt(visionAnalysis, params);
+    let lastError: any = null;
     try {
         const promises = Array(count).fill(null).map(async (_, index) => {
             if (index > 0) await delay(index * BATCH_STAGGER_DELAY, signal);
-            const result = await runGeminiImageGen(prompt, [image], quality, signal, undefined, undefined, isVip);
-            if (onImageGenerated) onImageGenerated(result);
-            return result;
+            try {
+                const result = await runGeminiImageGen(prompt, [image], quality, signal, undefined, undefined, isVip);
+                if (onImageGenerated) onImageGenerated(result);
+                return result;
+            } catch (e: any) {
+                if (e && e.name === 'AbortError') throw e;
+                if (e && e.message && e.message.includes('aborted')) throw e;
+                lastError = e;
+                return null;
+            }
         });
-        return await Promise.all(promises);
-    } catch (e) {
+        const results = await Promise.all(promises);
+        const validResults = results.filter((res): res is string => res !== null);
+        if (validResults.length === 0) {
+            if (lastError) throw lastError;
+            throw new Error("No images were generated.");
+        }
+        return validResults;
+    } catch (e: any) {
+        if (e && e.name === 'AbortError') throw e;
+        if (e && e.message && e.message.includes('aborted')) {
+            const abortErr = new DOMException('Cancelled', 'AbortError');
+            throw abortErr;
+        }
         throw e;
     }
 };
@@ -422,15 +577,34 @@ export const generateTextToImage = async (
     onImageGenerated?: (url: string) => void
 ): Promise<string[]> => {
     const prompt = constructTextToImagePrompt(textPrompt, aspectRatio);
+    let lastError: any = null;
     try {
         const promises = Array(count).fill(null).map(async (_, index) => {
             if (index > 0) await delay(index * BATCH_STAGGER_DELAY, signal);
-            const result = await runGeminiImageGen(prompt, [], quality, signal, undefined, aspectRatio, isVip);
-            if (onImageGenerated) onImageGenerated(result);
-            return result;
+            try {
+                const result = await runGeminiImageGen(prompt, [], quality, signal, undefined, aspectRatio, isVip);
+                if (onImageGenerated) onImageGenerated(result);
+                return result;
+            } catch (e: any) {
+                if (e && e.name === 'AbortError') throw e;
+                if (e && e.message && e.message.includes('aborted')) throw e;
+                lastError = e;
+                return null;
+            }
         });
-        return await Promise.all(promises);
-    } catch (e) {
+        const results = await Promise.all(promises);
+        const validResults = results.filter((res): res is string => res !== null);
+        if (validResults.length === 0) {
+            if (lastError) throw lastError;
+            throw new Error("No images were generated.");
+        }
+        return validResults;
+    } catch (e: any) {
+        if (e && e.name === 'AbortError') throw e;
+        if (e && e.message && e.message.includes('aborted')) {
+            const abortErr = new DOMException('Cancelled', 'AbortError');
+            throw abortErr;
+        }
         throw e;
     }
 };
