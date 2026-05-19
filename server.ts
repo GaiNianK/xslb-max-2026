@@ -3,6 +3,19 @@ import path from "path";
 import fs from "fs";
 import { createServer as createViteServer } from "vite";
 
+// --- Robust Patches for "undefined" JSON Parsing Errors ---
+const originalJsonParse = JSON.parse;
+JSON.parse = function (text, reviver) {
+  if (text === undefined || text === 'undefined') {
+    return undefined;
+  }
+  if (text === null || typeof text === 'string' && text.trim() === '') {
+    return null;
+  }
+  return originalJsonParse.call(this, text, reviver);
+};
+// -----------------------------------------------------------
+
 const DATA_FILE = path.join(process.cwd(), "admin_data.json");
 
 // Local simulation of EdgeOne Pages KV
@@ -111,7 +124,8 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
-  app.use(express.json());
+  app.use(express.json({ limit: '50mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
   // --- API Routes for Admin Management ---
   // These use the simulated my_kv to match EdgeOne Pages KV semantics
@@ -204,6 +218,63 @@ async function startServer() {
     res.json({ success: true });
   });
 
+  // --- External API CORS Proxy ---
+  app.post("/api/proxy", async (req, res) => {
+    const { targetUrl, method = "POST", headers = {}, body } = req.body;
+    
+    if (!targetUrl) {
+      return res.status(400).json({ error: "Missing targetUrl" });
+    }
+
+    try {
+      // Remove restricted headers instead of setting to undefined
+      const cleanHeaders = { ...headers };
+      delete cleanHeaders.host;
+      delete cleanHeaders.origin;
+      delete cleanHeaders.referer;
+
+      const response = await fetch(targetUrl, {
+        method,
+        headers: cleanHeaders,
+        body: body ? JSON.stringify(body) : undefined
+      });
+
+      // Stream the response back to the client
+      res.status(response.status);
+      response.headers.forEach((value, name) => {
+        // Forward safe headers
+        if (!['content-encoding', 'content-length', 'transfer-encoding', 'connection'].includes(name.toLowerCase())) {
+          res.setHeader(name, value);
+        }
+      });
+
+      if (response.body) {
+        // Node 18+ Web Streams to Express Node Streams
+        const reader = response.body.getReader();
+        const sendChunks = async () => {
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              res.write(Buffer.from(value));
+            }
+            res.end();
+          } catch (e) {
+            console.error("Error streaming to client", e);
+            res.end();
+          }
+        };
+        sendChunks();
+      } else {
+        const text = await response.text();
+        res.send(text);
+      }
+    } catch (e) {
+      console.error("Proxy error:", e);
+      res.status(500).json({ error: e instanceof Error ? e.message : "Proxy failed" });
+    }
+  });
+
   // --- Vite Middleware for Development ---
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
@@ -215,7 +286,7 @@ async function startServer() {
     // Production statically served files
     const distPath = path.join(process.cwd(), 'dist');
     app.use(express.static(distPath));
-    app.get('*', (req, res) => {
+    app.get('*all', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

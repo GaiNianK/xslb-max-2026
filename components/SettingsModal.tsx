@@ -4,6 +4,7 @@ import { translations } from '../utils/translations';
 import { Language, ViewMode } from '../types';
 import { checkCustomApiBalance } from '../services/customApiService';
 import { usePricing } from '../contexts/PricingContext';
+import { getDatabaseUsage, clearDatabaseStore } from '../utils/db'; // Import added
 
 import { fetchGlobalApiSettings } from '../services/apiClient';
 
@@ -34,10 +35,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, l
 
     // UI State
     const [isNoticeOpen, setIsNoticeOpen] = useState(false);
+    const [isStorageOpen, setIsStorageOpen] = useState(false); // Storage Accordion
+    const [dbUsage, setDbUsage] = useState<{ totalBytes: number, formatBytes: string, stores: Record<string, number> } | null>(null);
     const [showAdminAuth, setShowAdminAuth] = useState(false);
     const [adminPass, setAdminPass] = useState('');
     const [authError, setAuthError] = useState(false);
     const [isVerifying, setIsVerifying] = useState(false);
+
+    useEffect(() => {
+        if (isStorageOpen && !dbUsage) {
+            getDatabaseUsage().then(setDbUsage);
+        }
+    }, [isStorageOpen, dbUsage]);
+
+    const handleClearStore = async (storeName: string) => {
+        if (window.confirm(language === 'zh' ? `确认清理【${storeName}】数据吗？该操作不可逆转！` : `Confirm to clear [${storeName}]? This action is irreversible!`)) {
+             await clearDatabaseStore(storeName);
+             getDatabaseUsage().then(setDbUsage); // Refresh usage after clearing
+        }
+    };
 
     // Admin Auth Logic
     const handleAuth = async (pass: string) => {
@@ -347,6 +363,70 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, l
                                         <p>{t.userNoticeRule3Content}</p>
                                     </div>
                                     <p className="italic border-t border-stone-200 dark:border-stone-800 pt-2 mt-2">{t.userNoticeContact}</p>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Local Storage Management - Collapsible */}
+                        <div className="mt-8 pt-6 border-t border-stone-100 dark:border-stone-800 animate-fade-in">
+                            <button 
+                                onClick={() => setIsStorageOpen(!isStorageOpen)}
+                                className="w-full flex justify-between items-center text-sm font-bold text-stone-800 dark:text-stone-200 mb-3 group focus:outline-none"
+                            >
+                                <span className="flex items-center gap-2">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 text-green-500">
+                                        <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
+                                        <path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd" />
+                                    </svg>
+                                    {language === 'zh' ? '存储空间管理' : 'Storage Management'}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                    {dbUsage && <span className="text-xs text-stone-500 bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 rounded uppercase">{dbUsage.formatBytes}</span>}
+                                    <svg 
+                                        xmlns="http://www.w3.org/2000/svg" 
+                                        fill="none" 
+                                        viewBox="0 0 24 24" 
+                                        strokeWidth={2} 
+                                        stroke="currentColor" 
+                                        className={`w-4 h-4 text-stone-400 group-hover:text-stone-600 dark:group-hover:text-stone-300 transition-transform duration-200 ${isStorageOpen ? 'rotate-180' : ''}`}
+                                    >
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                                    </svg>
+                                </div>
+                            </button>
+                            
+                            {isStorageOpen && (
+                                <div className="bg-stone-50 dark:bg-stone-950/30 rounded-lg border border-stone-200 dark:border-stone-800 p-2 text-xs text-stone-600 dark:text-stone-400 animate-fade-in divide-y divide-stone-200 dark:divide-stone-800">
+                                    {dbUsage ? (
+                                        Object.entries(dbUsage.stores).map(([storeName, size]) => {
+                                            const formatSize = (bytes: number) => {
+                                                if (bytes === 0) return '0 B';
+                                                const k = 1024;
+                                                const dm = 2;
+                                                const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+                                                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                                                return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+                                            };
+                                            return (
+                                                <div key={storeName} className="flex justify-between items-center py-2 px-2 hover:bg-stone-100 dark:hover:bg-stone-900/50 rounded transition-colors">
+                                                    <div className="flex flex-col">
+                                                        <span className="font-bold text-stone-700 dark:text-stone-300 capitalize">{storeName}</span>
+                                                        <span className="text-[10px] text-stone-500">{formatSize(size)}</span>
+                                                    </div>
+                                                    <button 
+                                                        onClick={() => handleClearStore(storeName)}
+                                                        className="text-[10px] px-2 py-1 bg-stone-200 hover:bg-red-100 hover:text-red-600 dark:bg-stone-800 dark:hover:bg-red-900/30 dark:hover:text-red-400 text-stone-600 dark:text-stone-400 rounded transition-colors"
+                                                    >
+                                                        {language === 'zh' ? '清理' : 'Clear'}
+                                                    </button>
+                                                </div>
+                                            );
+                                        })
+                                    ) : (
+                                        <div className="px-2 py-4 text-center text-stone-400">
+                                            {language === 'zh' ? '正在计算空间占用...' : 'Calculating storage size...'}
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>

@@ -396,7 +396,7 @@ export const constructImageEditPrompt = (
     return `[Task: AI Image Editing]
     Instruction: ${prompt}
     ${hasMask ? 'Note: Edit ONLY the masked area. Keep the rest unchanged.' : ''}
-    ${hasRefs ? 'Note: Use provided reference images for style/content.' : ''}
+    ${hasRefs ? 'Note: Use provided reference images for style/content. The images provided are sequentially [Image 1], [Image 2], [Image 3] etc., which you might find referred to in the Instruction (e.g. "图1" / "Image 1"). Please follow the sequence carefully.' : ''}
     
     Output: High-quality edited image adhering strictly to the instruction.`;
 }
