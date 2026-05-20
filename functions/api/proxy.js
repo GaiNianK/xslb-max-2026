@@ -1,4 +1,4 @@
-export async function onRequest({ request }) {
+export async function onRequest({ request, env }) {
   // Handle cross-origin preflight requests (OPTIONS)
   if (request.method === "OPTIONS") {
     return new Response(null, {
@@ -22,7 +22,7 @@ export async function onRequest({ request }) {
     if (!targetUrl) {
       return new Response(JSON.stringify({ error: "Missing targetUrl" }), {
         status: 400,
-        headers: { "Content-Type": "application/json" }
+        headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
       });
     }
 
@@ -39,22 +39,24 @@ export async function onRequest({ request }) {
       body: body ? JSON.stringify(body) : undefined
     });
 
-    // Create responsive headers to return back to user agent safely
-    const responseHeaders = new Headers();
-    response.headers.forEach((value, name) => {
-      // Eliminate restrictive node response transport encoders
-      if (!['content-encoding', 'content-length', 'transfer-encoding', 'connection'].includes(name.toLowerCase())) {
-        responseHeaders.set(name, value);
-      }
-    });
+    // Clone and sanitize headers to comply with edge environment standards
+    const responseHeaders = new Headers(response.headers);
+    responseHeaders.delete("content-encoding");
+    responseHeaders.delete("content-length");
+    responseHeaders.delete("transfer-encoding");
+    responseHeaders.delete("connection");
 
-    // Set fallback JSON header if not provided
+    // Enforce CORS and fallback content type
+    responseHeaders.set("Access-Control-Allow-Origin", "*");
     if (!responseHeaders.has("Content-Type")) {
       responseHeaders.set("Content-Type", "application/json");
     }
 
+    // Buffer output to avoid Node/CDN stream piping bugs
+    const data = await response.arrayBuffer();
+
     // Stream and pipe Web Standard body back to client
-    return new Response(response.body, {
+    return new Response(data, {
       status: response.status,
       headers: responseHeaders
     });
@@ -63,7 +65,7 @@ export async function onRequest({ request }) {
     console.error("Edge proxy error:", e);
     return new Response(JSON.stringify({ error: e.message || "Proxy failed" }), {
       status: 500,
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
     });
   }
 }
