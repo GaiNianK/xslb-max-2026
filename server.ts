@@ -253,8 +253,11 @@ async function startServer() {
         }
       });
 
-      if (response.body) {
-        // Node 18+ Web Streams to Express Node Streams
+      const contentType = response.headers.get("content-type") || "";
+      const isEventStream = contentType.includes("text/event-stream");
+
+      if (response.body && isEventStream) {
+        // Node 18+ Web Streams to Express Node Streams (Stream only for true Server-Sent Events)
         const reader = response.body.getReader();
         const sendChunks = async () => {
           try {
@@ -271,8 +274,11 @@ async function startServer() {
         };
         sendChunks();
       } else {
-        const text = await response.text();
-        res.send(text);
+        // For non-stream responses (JSON configs, large base64 image data, etc.), 
+        // read the full buffer directly and send it in one piece. This prevents 
+        // incomplete response truncation resulting in SyntaxError: "unexpected end of JSON input"
+        const buffer = await response.arrayBuffer();
+        res.send(Buffer.from(buffer));
       }
     } catch (e) {
       console.error("Proxy error:", e);
