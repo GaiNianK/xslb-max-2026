@@ -212,9 +212,14 @@ export const checkCustomApiBalance = async (baseUrl: string, apiKey: string): Pr
         // 1. Model Permission Check (Fail fast if auth invalid)
         try {
             const modelsUrl = `${rootUrl}/v1/models`;
-            const modelsRes = await fetch(modelsUrl, {
-                method: 'GET',
-                headers: { 'Authorization': `Bearer ${cleanKey}` }
+            const modelsRes = await fetch('/api/proxy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    targetUrl: modelsUrl,
+                    method: 'GET',
+                    headers: { 'Authorization': `Bearer ${cleanKey}` }
+                })
             });
 
             if (!modelsRes.ok) return { balance: "Auth Failed", status: 'error' };
@@ -233,9 +238,14 @@ export const checkCustomApiBalance = async (baseUrl: string, apiKey: string): Pr
         // Wrapped in its own try/catch so it doesn't kill the whole function
         try {
             const grantsUrl = `${rootUrl}/v1/dashboard/billing/credit_grants`;
-            const res = await fetch(grantsUrl, {
-                method: 'GET',
-                headers: { 'Authorization': `Bearer ${cleanKey}` }
+            const res = await fetch('/api/proxy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    targetUrl: grantsUrl,
+                    method: 'GET',
+                    headers: { 'Authorization': `Bearer ${cleanKey}` }
+                })
             });
 
             if (res.ok) {
@@ -257,9 +267,14 @@ export const checkCustomApiBalance = async (baseUrl: string, apiKey: string): Pr
         // 3. Subscription Check (Fallback)
         try {
             const subUrl = `${rootUrl}/v1/dashboard/billing/subscription`;
-            const subRes = await fetch(subUrl, {
-                method: 'GET',
-                headers: { 'Authorization': `Bearer ${cleanKey}` }
+            const subRes = await fetch('/api/proxy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    targetUrl: subUrl,
+                    method: 'GET',
+                    headers: { 'Authorization': `Bearer ${cleanKey}` }
+                })
             });
 
             if (subRes.ok) {
@@ -274,8 +289,14 @@ export const checkCustomApiBalance = async (baseUrl: string, apiKey: string): Pr
                     const endDateStr = endDate.toISOString().split('T')[0];
 
                     const usageUrl = `${rootUrl}/v1/dashboard/billing/usage?start_date=${startDate}&end_date=${endDateStr}`;
-                    const usageRes = await fetch(usageUrl, {
+                    const usageRes = await fetch('/api/proxy', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            targetUrl: usageUrl,
+                            method: 'GET',
                             headers: { 'Authorization': `Bearer ${cleanKey}` }
+                        })
                     });
 
                     if (usageRes.ok) {
@@ -317,9 +338,14 @@ export const checkVipModelPermission = async (baseUrl: string, apiKey: string): 
 
     try {
         const modelsUrl = `${rootUrl}/v1/models`;
-        const modelsRes = await fetch(modelsUrl, {
-            method: 'GET',
-            headers: { 'Authorization': `Bearer ${cleanKey}` }
+        const modelsRes = await fetch('/api/proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                targetUrl: modelsUrl,
+                method: 'GET',
+                headers: { 'Authorization': `Bearer ${cleanKey}` }
+            })
         });
 
         if (!modelsRes.ok) return false;
