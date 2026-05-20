@@ -116,8 +116,11 @@ let defaultPricingData = {
 
 let defaultCreditCostsData = {
     'xslb-sd': 1,
+    'vipCostSd': 1,
     'xslb-2k': 6,
+    'vipCost2k': 7,
     'xslb-4k': 6,
+    'vipCost4k': 7,
 };
 
 async function startServer() {
@@ -163,7 +166,7 @@ async function startServer() {
   // 4. Credit Costs
   app.get("/api/config/credit-cost", async (req, res) => {
     let data = await my_kv.get("creditCostsData", { type: "json" });
-    res.json(data || defaultCreditCostsData);
+    res.json({ ...defaultCreditCostsData, ...(data || {}) });
   });
   app.post("/api/config/credit-cost", async (req, res) => {
     await my_kv.put("creditCostsData", req.body);
@@ -178,10 +181,12 @@ async function startServer() {
         modelSd: "xslb-sd",
         model2k: "xslb-2k",
         model4k: "xslb-4k",
-        vipSuffix: "-vip",
+        vipSuffixSd: "-vip",
+        vipSuffix2k: "-vip",
+        vipSuffix4k: "-vip",
         modelVideo: "gemini-3-flash-preview"
     };
-    res.json(data || defaultData);
+    res.json({ ...defaultData, ...(data || {}) });
   });
   app.post("/api/config/api-settings", async (req, res) => {
     await my_kv.put("apiSettings", req.body);

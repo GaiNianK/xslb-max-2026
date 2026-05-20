@@ -20,7 +20,9 @@ export const fetchGlobalApiSettings = async () => {
         modelSd: "xslb-sd",
         model2k: "xslb-2k",
         model4k: "xslb-4k",
-        vipSuffix: "-vip",
+        vipSuffixSd: "-vip",
+        vipSuffix2k: "-vip",
+        vipSuffix4k: "-vip",
         modelVideo: "gemini-3-flash-preview"
     };
     return cachedApiSettings;
@@ -361,6 +363,12 @@ async function callGeminiProtocol(
     if (candidate.finishReason === 'RECITATION') {
         throw new Error("Generation blocked by recitation check.");
     }
+    if (candidate.finishReason === 'OTHER' || candidate.finishReason === 'IMAGE_OTHER') {
+        throw new Error("Generation blocked by content safeguards or returned an empty response. Please try modifying your prompt or input image.");
+    }
+    if (candidate.finishReason === 'BLOCKLIST') {
+        throw new Error("Generation blocked due to restricted content.");
+    }
     
     // Handle Text-Only Responses (Refusals)
     const textPart = contentParts.find((p: any) => p.text)?.text;
@@ -368,7 +376,7 @@ async function callGeminiProtocol(
         throw new Error(`API Refusal: ${textPart.slice(0, 200)}`);
     }
 
-    throw new Error(`No valid image data found in response. FinishReason: ${candidate.finishReason}`);
+    throw new Error(`No valid image data found in response. Finish reason: ${candidate.finishReason}`);
 }
 
 export async function generateWithCustomApi(prompt: string, images: string[], quality: ImageQuality = 'standard', signal?: AbortSignal, modelOverride?: string, aspectRatio?: string, isVip?: boolean): Promise<string> {
@@ -385,15 +393,28 @@ export async function generateWithCustomApi(prompt: string, images: string[], qu
 
     let rootUrl = baseUrl.replace(/\/+$/, '').replace(/\/chat\/completions$/, '').replace(/\/v1$/, '').replace(/\/v1beta$/, '');
 
+    let modelId = '';
+    if (quality === 'uhd') {
+        modelId = globalApiConfig.model4k;
+        if (isVip && !modelOverride) modelId += (globalApiConfig.vipSuffix4k || '');
+    } else if (quality === 'hd') {
+        modelId = globalApiConfig.model2k;
+        if (isVip && !modelOverride) modelId += (globalApiConfig.vipSuffix2k || '');
+    } else {
+        modelId = globalApiConfig.modelSd;
+        if (isVip && !modelOverride) modelId += (globalApiConfig.vipSuffixSd || '');
+    }
+    
+    if (modelOverride) {
+        modelId = modelOverride;
+    }
+
     // HD / UHD / VIP -> Use Gemini Protocol
     if (quality === 'hd' || quality === 'uhd' || isVip) {
-        let modelId = modelOverride || (quality === 'uhd' ? globalApiConfig.model4k : globalApiConfig.model2k);
-        if (isVip && !modelOverride) modelId += globalApiConfig.vipSuffix;
-        
         return await callGeminiProtocol(rootUrl, apiKey, modelId, prompt, processedImages, aspectRatio, signal, quality);
     } else {
         // Standard Quality -> Use OpenAI Protocol
-        return await callOpenAiProtocol(rootUrl, apiKey, modelOverride || globalApiConfig.modelSd, prompt, processedImages, aspectRatio, signal);
+        return await callOpenAiProtocol(rootUrl, apiKey, modelId, prompt, processedImages, aspectRatio, signal);
     }
 }
 

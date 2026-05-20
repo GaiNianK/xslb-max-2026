@@ -21,11 +21,14 @@ export async function onRequest({ request, env }) {
     
     const defaultData = {
         'xslb-sd': 1,
+        'vipCostSd': 1,
         'xslb-2k': 6,
+        'vipCost2k': 7,
         'xslb-4k': 6,
+        'vipCost4k': 7,
     };
     
-    return new Response(JSON.stringify(data || defaultData), {
+    return new Response(JSON.stringify({ ...defaultData, ...(data || {}) }), {
       headers: { "Content-Type": "application/json" }
     });
   }

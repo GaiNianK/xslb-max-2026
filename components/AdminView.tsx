@@ -99,25 +99,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
     }
   };
 
-  const handleSaveCreditCost = async () => {
-    try {
-      // Ensure values are numbers before saving
-      const numCarededData: any = {};
-      Object.keys(creditCostData).forEach(key => {
-        numCarededData[key] = Number(creditCostData[key]);
-      });
-      const res = await fetch("/api/config/credit-cost", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(numCarededData)
-      });
-      if (!res.ok) throw new Error("Failed");
-      alert(language === 'zh' ? "消耗配置已保存" : "Credit Costs saved");
-    } catch (e) {
-      alert("Failed to save");
-    }
-  };
-
   const handleSaveApiSettings = async () => {
     try {
       const res = await fetch("/api/config/api-settings", {
@@ -126,7 +107,19 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
         body: JSON.stringify(apiSettings)
       });
       if (!res.ok) throw new Error("Failed");
-      alert(language === 'zh' ? "API配置已保存" : "API Settings saved");
+
+      // Save credit costs along side
+      const numCarededData: any = {};
+      Object.keys(creditCostData).forEach(key => {
+        numCarededData[key] = Number(creditCostData[key]);
+      });
+      await fetch("/api/config/credit-cost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(numCarededData)
+      });
+
+      alert(language === 'zh' ? "模型与积分配置已保存" : "Models & API Settings saved");
     } catch (e) {
       alert("Failed to save");
     }
@@ -186,16 +179,10 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
                 {language === 'zh' ? '套餐计费' : 'Pricing & Credits'}
             </button>
             <button 
-                className={`text-sm font-medium ${activeTab === 'costs' ? 'text-blue-600 dark:text-blue-400' : 'text-stone-500 dark:text-stone-400'}`}
-                onClick={() => setActiveTab('costs')}
-            >
-                {language === 'zh' ? '积分消耗' : 'Credit Costs'}
-            </button>
-            <button 
                 className={`text-sm font-medium ${activeTab === 'api' ? 'text-blue-600 dark:text-blue-400' : 'text-stone-500 dark:text-stone-400'}`}
                 onClick={() => setActiveTab('api')}
             >
-                {language === 'zh' ? 'API设置' : 'API Settings'}
+                {language === 'zh' ? '模型与积分配置' : 'API & Models'}
             </button>
         </div>
       </div>
@@ -488,93 +475,101 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
             </section>
           )}
 
-          {activeTab === 'costs' && creditCostData && (
+          {activeTab === 'api' && apiSettings && creditCostData && (
             <section className="bg-white dark:bg-stone-800 p-6 rounded-2xl shadow-sm border border-stone-200 dark:border-stone-700">
-                <h3 className="text-lg font-semibold mb-4 text-stone-900 dark:text-stone-100">生成积分消耗设置</h3>
-                <p className="text-sm text-stone-500 mb-6">数值为每次生成消耗的积分数量，不填则使用默认值。对于画质要求，VIP享有额外优惠。</p>
-                
-                <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-xs font-medium text-stone-500 mb-1">图片生成 - 1K</label>
-                            <div className="flex items-center gap-2">
-                                <input type="number" className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
-                                    value={creditCostData['xslb-sd'] ?? ''} onChange={e => setCreditCostData({...creditCostData, 'xslb-sd': e.target.value})} />
-                                <span className="text-sm text-stone-500 shrink-0">积分/次</span>
-                            </div>
-                        </div>
-                        <div>
-                            <label className="block text-xs font-medium text-stone-500 mb-1">图片生成 - 2K</label>
-                            <div className="flex items-center gap-2">
-                                <input type="number" className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
-                                    value={creditCostData['xslb-2k'] ?? ''} onChange={e => setCreditCostData({...creditCostData, 'xslb-2k': e.target.value})} />
-                                <span className="text-sm text-stone-500 shrink-0">积分/次</span>
-                            </div>
-                        </div>
-                        <div>
-                            <label className="block text-xs font-medium text-stone-500 mb-1">图片生成 - 4K</label>
-                            <div className="flex items-center gap-2">
-                                <input type="number" className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
-                                    value={creditCostData['xslb-4k'] ?? ''} onChange={e => setCreditCostData({...creditCostData, 'xslb-4k': e.target.value})} />
-                                <span className="text-sm text-stone-500 shrink-0">积分/次</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <h3 className="text-lg font-semibold mb-4 text-stone-900 dark:text-stone-100">模型与积分消耗配置</h3>
+                <p className="text-sm text-stone-500 mb-6">配置各档位使用的API模型及其对应的VIP后缀，同时配置普通调用和VIP调用（即极速通道/高清晰度通道）对应消耗的积分数。如果不填写VIP后缀将默认使用普通模型。</p>
 
-                <button
-                    onClick={handleSaveCreditCost}
-                    className="mt-6 w-full py-4 bg-stone-900 dark:bg-white text-white dark:text-stone-900 hover:bg-stone-800 dark:hover:bg-stone-200 font-medium rounded-xl transition-colors shadow-sm"
-                >
-                    保存消耗配置
-                </button>
-            </section>
-          )}
-
-          {activeTab === 'api' && apiSettings && (
-            <section className="bg-white dark:bg-stone-800 p-6 rounded-2xl shadow-sm border border-stone-200 dark:border-stone-700">
-                <h3 className="text-lg font-semibold mb-4 text-stone-900 dark:text-stone-100">API与模型设置</h3>
-                <p className="text-sm text-stone-500 mb-6">配置全局API调用地址及各档位使用的模型名称。</p>
-
-                <div className="space-y-4 mb-6">
+                <div className="space-y-6 mb-6">
                     <div>
                         <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">默认API调用地址 (Base URL)</label>
                         <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
                             placeholder="如: https://gnk.chen-xslb.cn"
                             value={apiSettings.baseUrl || ''} onChange={e => setApiSettings({...apiSettings, baseUrl: e.target.value})} />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">标清模型 (1K/SD)</label>
-                            <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
-                                placeholder="xslb-sd"
-                                value={apiSettings.modelSd || ''} onChange={e => setApiSettings({...apiSettings, modelSd: e.target.value})} />
+
+                    <div className="border border-stone-200 dark:border-stone-700 rounded-xl overflow-hidden">
+                        <div className="bg-stone-50 dark:bg-stone-900/50 px-4 py-3 border-b border-stone-200 dark:border-stone-700 font-medium text-sm text-stone-700 dark:text-stone-300">标清模型 (1K/SD)</div>
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4">
+                            <div>
+                                <label className="block text-xs font-medium text-stone-500 mb-1">模型名称</label>
+                                <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                                    placeholder="xslb-sd" value={apiSettings.modelSd || ''} onChange={e => setApiSettings({...apiSettings, modelSd: e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-stone-500 mb-1">默认积分消耗</label>
+                                <input type="number" className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                                    value={creditCostData['xslb-sd'] ?? ''} onChange={e => setCreditCostData({...creditCostData, 'xslb-sd': e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-stone-500 mb-1">VIP模型后缀</label>
+                                <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                                    placeholder="-vip" value={apiSettings.vipSuffixSd || ''} onChange={e => setApiSettings({...apiSettings, vipSuffixSd: e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-stone-500 mb-1">VIP专属积分消耗</label>
+                                <input type="number" className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                                    value={creditCostData['vipCostSd'] ?? ''} onChange={e => setCreditCostData({...creditCostData, 'vipCostSd': e.target.value})} />
+                            </div>
                         </div>
-                        <div>
-                            <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">高清模型 (2K/HD)</label>
-                            <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
-                                placeholder="xslb-2k"
-                                value={apiSettings.model2k || ''} onChange={e => setApiSettings({...apiSettings, model2k: e.target.value})} />
+                    </div>
+
+                    <div className="border border-stone-200 dark:border-stone-700 rounded-xl overflow-hidden">
+                        <div className="bg-stone-50 dark:bg-stone-900/50 px-4 py-3 border-b border-stone-200 dark:border-stone-700 font-medium text-sm text-stone-700 dark:text-stone-300">高清模型 (2K/HD)</div>
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4">
+                            <div>
+                                <label className="block text-xs font-medium text-stone-500 mb-1">模型名称</label>
+                                <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                                    placeholder="xslb-2k" value={apiSettings.model2k || ''} onChange={e => setApiSettings({...apiSettings, model2k: e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-stone-500 mb-1">默认积分消耗</label>
+                                <input type="number" className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                                    value={creditCostData['xslb-2k'] ?? ''} onChange={e => setCreditCostData({...creditCostData, 'xslb-2k': e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-stone-500 mb-1">VIP模型后缀</label>
+                                <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                                    placeholder="-vip" value={apiSettings.vipSuffix2k || ''} onChange={e => setApiSettings({...apiSettings, vipSuffix2k: e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-stone-500 mb-1">VIP专属积分消耗</label>
+                                <input type="number" className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                                    value={creditCostData['vipCost2k'] ?? ''} onChange={e => setCreditCostData({...creditCostData, 'vipCost2k': e.target.value})} />
+                            </div>
                         </div>
-                        <div>
-                            <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">超清模型 (4K/UHD)</label>
-                            <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
-                                placeholder="xslb-4k"
-                                value={apiSettings.model4k || ''} onChange={e => setApiSettings({...apiSettings, model4k: e.target.value})} />
+                    </div>
+
+                    <div className="border border-stone-200 dark:border-stone-700 rounded-xl overflow-hidden">
+                        <div className="bg-stone-50 dark:bg-stone-900/50 px-4 py-3 border-b border-stone-200 dark:border-stone-700 font-medium text-sm text-stone-700 dark:text-stone-300">超清模型 (4K/UHD)</div>
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4">
+                            <div>
+                                <label className="block text-xs font-medium text-stone-500 mb-1">模型名称</label>
+                                <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                                    placeholder="xslb-4k" value={apiSettings.model4k || ''} onChange={e => setApiSettings({...apiSettings, model4k: e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-stone-500 mb-1">默认积分消耗</label>
+                                <input type="number" className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                                    value={creditCostData['xslb-4k'] ?? ''} onChange={e => setCreditCostData({...creditCostData, 'xslb-4k': e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-stone-500 mb-1">VIP模型后缀</label>
+                                <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                                    placeholder="-vip" value={apiSettings.vipSuffix4k || ''} onChange={e => setApiSettings({...apiSettings, vipSuffix4k: e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-stone-500 mb-1">VIP专属积分消耗</label>
+                                <input type="number" className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                                    value={creditCostData['vipCost4k'] ?? ''} onChange={e => setCreditCostData({...creditCostData, 'vipCost4k': e.target.value})} />
+                            </div>
                         </div>
-                        <div>
-                            <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">视频生成模型 (Video)</label>
-                            <input className="w-full bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
-                                placeholder="gemini-3-flash-preview"
-                                value={apiSettings.modelVideo || ''} onChange={e => setApiSettings({...apiSettings, modelVideo: e.target.value})} />
-                        </div>
-                        <div className="col-span-2">
-                            <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">VIP模型后缀</label>
-                            <input className="w-full md:w-1/2 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
-                                placeholder="-vip"
-                                value={apiSettings.vipSuffix || ''} onChange={e => setApiSettings({...apiSettings, vipSuffix: e.target.value})} />
-                            <p className="text-xs text-stone-500 mt-1">如输入 -vip，则请求时为 xslb-4k-vip</p>
-                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">视频生成模型 (Video)</label>
+                        <input className="w-full md:w-1/2 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded p-2 text-sm text-stone-900 dark:text-stone-100" 
+                            placeholder="gemini-3-flash-preview" value={apiSettings.modelVideo || ''} onChange={e => setApiSettings({...apiSettings, modelVideo: e.target.value})} />
                     </div>
                 </div>
 
@@ -582,7 +577,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ language }) => {
                     onClick={handleSaveApiSettings}
                     className="mt-6 w-full py-4 bg-stone-900 dark:bg-white text-white dark:text-stone-900 hover:bg-stone-800 dark:hover:bg-stone-200 font-medium rounded-xl transition-colors shadow-sm"
                 >
-                    保存API设置
+                    保存模型与积分配置
                 </button>
             </section>
           )}
