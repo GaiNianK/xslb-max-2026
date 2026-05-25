@@ -203,15 +203,10 @@ async function callOpenAiProtocol(rootUrl: string, apiKey: string, model: string
         body.imageConfig.aspectRatio = aspectRatio;
     }
 
-    const resp = await fetchWithRetry('/api/proxy', {
+    const resp = await fetchWithRetry(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            targetUrl: endpoint,
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-            body: body
-        }),
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+        body: JSON.stringify(body),
         signal
     }, 4);
 
@@ -302,15 +297,10 @@ async function callGeminiProtocol(
         safetySettings
     };
 
-    const resp = await fetchWithRetry('/api/proxy', {
+    const resp = await fetchWithRetry(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            targetUrl: endpoint,
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-            body: body
-        }),
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+        body: JSON.stringify(body),
         signal
     }, 4);
 
@@ -433,18 +423,13 @@ export async function generateVideoWithCustomApi(prompt: string, image: string, 
     let endpoint = baseUrl.replace(/\/+$/, '');
     if (!endpoint.includes('/chat/completions')) endpoint += endpoint.endsWith('/v1') ? '/chat/completions' : '/v1/chat/completions';
 
-    const resp = await fetchWithRetry('/api/proxy', {
+    const resp = await fetchWithRetry(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            targetUrl: endpoint,
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-            body: { 
-                model, 
-                messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: processedImage } }] }], 
-                stream: true 
-            }
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+        body: JSON.stringify({ 
+            model, 
+            messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: processedImage } }] }], 
+            stream: true 
         }),
         signal
     }, 4);
@@ -524,15 +509,10 @@ export async function generateTextWithCustomApi(prompt: string, images: string[]
     if (!endpoint.includes('/chat/completions')) endpoint += endpoint.endsWith('/v1') ? '/chat/completions' : '/v1/chat/completions';
 
     const content = [{ type: "text", text: prompt }, ...processedImages.map(img => ({ type: "image_url", image_url: { url: img } }))];
-    const resp = await fetchWithRetry('/api/proxy', {
+    const resp = await fetchWithRetry(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            targetUrl: endpoint,
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-            body: { model: globalApiConfig.modelVideo, messages: [{ role: "user", content }], stream: false }
-        }),
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+        body: JSON.stringify({ model: globalApiConfig.modelVideo, messages: [{ role: "user", content }], stream: false }),
         signal
     }, 4);
     if (!resp.ok) throw new Error(`Custom API Error (${resp.status})`);
